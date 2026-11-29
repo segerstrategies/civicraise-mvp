@@ -12,12 +12,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <a className="skip-navigation" href="#main-content">Skip to main content</a>
         <header>
           <Link href="/" className="brand">CIVICRAISE</Link>
           <Navigation />
           <div className="auth-controls"><AuthControls /></div>
         </header>
-        <main>{children}</main>
+        <main id="main-content" tabIndex={-1}>{children}</main>
       </body>
     </html>
   );
