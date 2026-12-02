@@ -105,11 +105,12 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
     const id = String(campaign.id || campaign.slug || '');
     if (!id) return;
     const next = savedIds.includes(id) ? savedIds.filter((item) => item !== id) : [...savedIds, id];
-    setSavedIds(next);
     try {
       window.localStorage.setItem('civicraise:saved-campaigns', JSON.stringify(next));
+      setSavedIds(next);
+      setMessage('');
     } catch {
-      setMessage('Saved campaigns are unavailable in this browser.');
+      setMessage('Could not save this change in your browser. Please check your browser storage settings and try again.');
     }
   }
 
