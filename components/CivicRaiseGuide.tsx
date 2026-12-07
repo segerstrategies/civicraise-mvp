@@ -44,15 +44,15 @@ export default function CivicRaiseGuide() {
 
   function persist(next: Entry[]) {
     setEntries(next);
-    try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); } catch { /* Local history is optional. */ }
+    try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(next)); return true; } catch { return false; }
   }
 
   async function emailEntry(entry: Entry) {
     try {
       const response = await fetch('/api/guide-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
       const result = await response.json().catch(() => ({}));
-      return response.ok ? 'Sent to William Lockhart.' : (result.message || 'Saved locally. Email delivery is unavailable.');
-    } catch { return 'Saved locally. Email delivery is unavailable.'; }
+      return response.ok ? 'Sent to William Lockhart.' : (result.message || 'Email delivery is unavailable.');
+    } catch { return 'Email delivery is unavailable.'; }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -60,9 +60,10 @@ export default function CivicRaiseGuide() {
     const text = value.trim();
     if (!text) return;
     const entry: Entry = { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, type: mode === 'ask' ? 'question' : 'note', page, text, createdAt: new Date().toISOString() };
-    persist([entry, ...entries]);
+    const savedLocally = persist([entry, ...entries]);
     setValue('');
-    setReply(mode === 'ask' ? guideReply(text, page) : 'Note saved.');
+    const localStatus = savedLocally ? 'Saved in this browser.' : 'Browser storage is unavailable; this entry will not remain after a reload.';
+    setReply(mode === 'ask' ? `${guideReply(text, page)} ${localStatus}` : localStatus);
     const delivery = await emailEntry(entry);
     setReply((current) => `${current} ${delivery}`);
   }
