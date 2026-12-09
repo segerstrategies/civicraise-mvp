@@ -37,7 +37,19 @@ export default function CivicRaiseGuide() {
   const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
-    try { setEntries(JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]')); } catch { setEntries([]); }
+    try {
+      const stored: unknown = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]');
+      const valid = Array.isArray(stored) ? stored.filter((entry): entry is Entry =>
+        entry !== null && typeof entry === 'object'
+        && typeof entry.id === 'string'
+        && (entry.type === 'question' || entry.type === 'note')
+        && typeof entry.page === 'string'
+        && typeof entry.text === 'string'
+        && typeof entry.createdAt === 'string'
+        && Number.isFinite(Date.parse(entry.createdAt))
+      ) : [];
+      setEntries(valid);
+    } catch { setEntries([]); }
     const client = createClient();
     if (client) void client.auth.getUser().then(({ data }) => setAccountEmail(data.user?.email || ''));
   }, []);
