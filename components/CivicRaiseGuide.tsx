@@ -35,6 +35,7 @@ export default function CivicRaiseGuide() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [accountEmail, setAccountEmail] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     try { setEntries(JSON.parse(window.localStorage.getItem(HISTORY_KEY) || '[]')); } catch { setEntries([]); }
@@ -58,13 +59,18 @@ export default function CivicRaiseGuide() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = value.trim();
-    if (!text) return;
+    if (!text || sending) return;
+    setSending(true);
     const entry: Entry = { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, type: mode === 'ask' ? 'question' : 'note', page, text, createdAt: new Date().toISOString() };
     persist([entry, ...entries]);
     setValue('');
     setReply(mode === 'ask' ? guideReply(text, page) : 'Note saved.');
-    const delivery = await emailEntry(entry);
-    setReply((current) => `${current} ${delivery}`);
+    try {
+      const delivery = await emailEntry(entry);
+      setReply((current) => `${current} ${delivery}`);
+    } finally {
+      setSending(false);
+    }
   }
 
   const pageEntries = entries.filter((entry) => entry.page === page);
@@ -73,7 +79,7 @@ export default function CivicRaiseGuide() {
       <div className="civic-guide-heading"><div><p className="civic-guide-kicker">CIVICRAISE GUIDE</p><h2>Questions and notes</h2></div><button className="civic-guide-close" type="button" onClick={() => setOpen(false)} aria-label="Close CivicRaise Guide">×</button></div>
       <p className="civic-guide-context">Viewing <strong>{page}</strong> · Signed in as <strong>{accountEmail || 'not signed in'}</strong></p>
       <div className="civic-guide-tabs" role="tablist" aria-label="Guide mode"><button type="button" role="tab" aria-selected={mode === 'ask'} className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}>Ask CivicRaise</button><button type="button" role="tab" aria-selected={mode === 'note'} className={mode === 'note' ? 'active' : ''} onClick={() => setMode('note')}>Save a note</button></div>
-      <form onSubmit={submit} className="civic-guide-form"><label htmlFor="civic-guide-input">{mode === 'ask' ? 'What would you like to know?' : 'What would you like to remember?'}</label><textarea id="civic-guide-input" value={value} onChange={(event) => setValue(event.target.value)} placeholder={mode === 'ask' ? 'For example, how does ratification work?' : `Add a note about ${page}`} rows={3}/><button className="btn primary" type="submit">{mode === 'ask' ? 'Ask and send' : 'Save and send'}</button></form>
+      <form onSubmit={submit} className="civic-guide-form"><label htmlFor="civic-guide-input">{mode === 'ask' ? 'What would you like to know?' : 'What would you like to remember?'}</label><textarea id="civic-guide-input" value={value} onChange={(event) => setValue(event.target.value)} placeholder={mode === 'ask' ? 'For example, how does ratification work?' : `Add a note about ${page}`} rows={3}/><button className="btn primary" type="submit" disabled={sending}>{sending ? 'Sending…' : mode === 'ask' ? 'Ask and send' : 'Save and send'}</button></form>
       {reply && <p className="civic-guide-reply" role="status">{reply}</p>}
       <button type="button" className="civic-guide-notes-toggle" onClick={() => setShowHistory((current) => !current)}>{showHistory ? 'Hide' : 'View'} page history ({pageEntries.length})</button>
       {showHistory && <div className="civic-guide-notes">{pageEntries.length === 0 ? <p className="muted">No entries on this page yet.</p> : pageEntries.map((entry) => <div className="civic-guide-note" key={entry.id}><p><strong>{entry.type === 'note' ? 'Note' : 'Question'}:</strong> {entry.text}</p><span>{new Date(entry.createdAt).toLocaleString()}</span></div>)}</div>}
