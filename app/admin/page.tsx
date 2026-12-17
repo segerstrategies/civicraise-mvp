@@ -301,8 +301,8 @@ export default function Admin() {
   if (!user) {
     return (
       <>
-        <div className="eyebrow">ADMIN · MVP</div>
-        <h1>Operations console</h1>
+        <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
+        <h1>Operations console</h1></div>
         <p className="muted">Sign in with your test admin account.</p>
         <Link href="/auth" className="btn primary">Sign in</Link>
       </>
@@ -312,8 +312,8 @@ export default function Admin() {
   if (profile?.role !== 'admin') {
     return (
       <>
-        <div className="eyebrow">ADMIN · MVP</div>
-        <h1>Operations console</h1>
+        <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
+        <h1>Operations console</h1></div>
         <div className="notice">
           This account is not an admin. Use the database editor to assign
           the admin role for testing.
@@ -324,8 +324,8 @@ export default function Admin() {
 
   return (
     <>
-      <div className="eyebrow">ADMIN · MVP</div>
-      <h1>Operations console</h1>
+      <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
+      <h1>Operations console</h1></div>
 
       {msg && <div className="notice">{msg}</div>}
 
