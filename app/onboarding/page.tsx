@@ -197,7 +197,7 @@ export default function Onboarding() {
 
   return (
     <div className="onboarding-form">
-      <div className="onboarding-intro">
+      <div className="onboarding-intro interior-intro">
         <div className="eyebrow">GETTING STARTED · STEP 1 OF 1</div>
         <h1>Make CivicRaise yours</h1>
         <p className="muted">Tell us what issues matter to you and where you are. We’ll use this information to make your CivicRaise experience more relevant.</p>
