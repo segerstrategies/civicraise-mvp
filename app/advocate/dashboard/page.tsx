@@ -181,8 +181,8 @@ export default function LobbyistDashboard() {
   if (!loading && !user) {
     return (
       <>
-        <div className="eyebrow">ADVOCATE WORKSPACE</div>
-        <h1>Lobbyist dashboard</h1>
+        <div className="interior-intro"><div className="eyebrow">ADVOCATE WORKSPACE</div>
+        <h1>Lobbyist dashboard</h1></div>
         <div className="card">
           <p className="muted">{message || 'Sign in to view your bids, contracts, and deliverables.'}</p>
           <Link href="/auth" className="btn primary">Sign in</Link>
@@ -230,12 +230,13 @@ export default function LobbyistDashboard() {
 
   return (
     <>
-      <div className="eyebrow">ADVOCATE WORKSPACE</div>
+      <div className="interior-intro"><div className="eyebrow">ADVOCATE WORKSPACE</div>
       <h1>Lobbyist dashboard</h1>
       <p className="muted">
         {profile?.firm_name || user?.email || 'Your firm'}
         {' · '}Verification: {loading ? 'loading…' : profileError ? 'unavailable' : profile?.verification_status || 'profile not started'}
       </p>
+      </div>
       {message && <div className="notice">{message}</div>}
       {!loading && !profileError && String(profile?.verification_status || 'pending').toLowerCase() !== 'verified' && (
         <section className="notice" aria-labelledby="profile-verification-heading">
