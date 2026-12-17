@@ -10,10 +10,12 @@ const steps = [
 export default function DemoWalkthrough() {
   return (
     <>
+      <div className="interior-intro">
       <div className="eyebrow">CIVICRAISE · DEMO WALKTHROUGH</div>
       <h1>From an issue to action</h1>
       <p className="muted">Follow the journey from discovering legislation to reviewing advocacy work. Some actions require sign-in; the sample review is available without changing campaign data.</p>
-      <div className="grid">
+      </div>
+      <div className="grid demo-steps">
         {steps.map((step) => (
           <section className="card" key={step.number}>
             <div className="eyebrow">STEP {step.number}</div>
