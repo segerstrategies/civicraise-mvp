@@ -24,12 +24,15 @@ export default async function Campaigns() {
 
   return (
     <>
+      <div className="interior-intro">
+      <div className="eyebrow">EXPLORE · TAKE ACTION</div>
       <h1>Campaigns</h1>
       <p className="muted">
         {supabase
           ? 'MVP campaigns use test pledges. No real money is processed.'
           : 'Showing sample campaigns because the account service is not configured. Sample pledges are for demo purposes only.'}
       </p>
+      </div>
       {loadError ? (
         <div className="card" role="alert">
           <h2>Campaigns could not be loaded</h2>

@@ -31,9 +31,11 @@ export default async function LegislationPage() {
 
   return (
     <>
+      <div className="interior-intro">
       <div className="eyebrow">CIVIC ACTION · FREE</div>
       <h1>Legislation that matters to you</h1>
       <p className="muted">Explore legislation by the issues you care about. Support or oppose a bill for free, then start a new campaign around it.</p>
+      </div>
       <LegislationFeed
         legislation={legislation}
         userId={userId}

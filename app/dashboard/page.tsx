@@ -123,8 +123,8 @@ export default function Dashboard() {
   if (loading) {
     return (
       <>
-        <div className="eyebrow">CITIZEN DASHBOARD</div>
-        <h1>Your CivicRaise activity</h1>
+        <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
+        <h1>Your CivicRaise activity</h1></div>
         <div className="card"><p className="muted">Loading your pledges and reviews…</p></div>
       </>
     );
@@ -133,8 +133,8 @@ export default function Dashboard() {
   if (!signedIn) {
     return (
       <>
-        <div className="eyebrow">CITIZEN DASHBOARD</div>
-        <h1>Your CivicRaise activity</h1>
+        <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
+        <h1>Your CivicRaise activity</h1></div>
         <div className="card">
           <p className="muted">{message || 'Sign in to see your personal activity.'}</p>
           <Link href="/auth" className="btn primary">Sign in</Link>
@@ -147,9 +147,9 @@ export default function Dashboard() {
 
   return (
     <>
-      <div className="eyebrow">CITIZEN DASHBOARD</div>
+      <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
       <h1>Your CivicRaise activity</h1>
-      {email && <p className="muted">Signed in as {email}</p>}
+      {email && <p className="muted">Signed in as {email}</p>}</div>
       {message && <div className="notice" role="alert">{message}</div>}
 
       <div className="grid">

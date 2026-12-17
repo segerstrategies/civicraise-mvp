@@ -25,3 +25,27 @@ input,select,textarea{border-radius:8px}main:has(.home-page){max-width:1380px;pa
 .home-how{padding:86px 0}.home-section-heading{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:32px}.home-section-heading h2,.home-explore h2{font-family:Georgia,serif;font-size:clamp(34px,4vw,48px);font-weight:400;letter-spacing:-.04em;margin:12px 0 0}.home-section-heading>p{max-width:290px;color:var(--muted);line-height:1.6;margin:0}.home-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.home-step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:27px;min-height:210px}.step-number{color:#43856f}.home-step h3{margin:33px 0 10px;font-size:20px;letter-spacing:-.03em}.home-step p,.home-explore p{color:var(--muted);line-height:1.65;margin:0;font-size:15px}
 .home-explore{display:grid;grid-template-columns:1fr 1fr;gap:48px;border-top:1px solid var(--line);padding:48px 0}.home-explore p{margin-top:14px}.home-explore-links{display:grid}.home-explore-links a{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:15px 0;text-decoration:none;color:var(--ink);font-weight:700}.home-explore-links a:hover{color:var(--blue)}
 @media(max-width:800px){main:has(.home-page){padding:18px 16px 45px}.home-hero{grid-template-columns:1fr;padding:32px 24px;gap:30px}.home-hero h1{font-size:clamp(44px,10vw,62px)}.home-visual{min-height:300px}.visual-orbit{width:180px}.home-how{padding:58px 0}.home-section-heading{display:block}.home-section-heading>p{margin-top:14px}.home-steps,.home-explore{grid-template-columns:1fr}.home-step{min-height:0}.home-step h3{margin-top:22px}.home-explore{gap:18px;padding:36px 0}}
+
+/* Interior pages share the calm palette and editorial hierarchy of the home page. */
+main:not(:has(.home-page)){max-width:1250px;padding-top:36px;padding-bottom:76px}
+main:not(:has(.home-page)) h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;line-height:1.08;font-size:clamp(38px,4.5vw,58px)}
+main:not(:has(.home-page)) h2,main:not(:has(.home-page)) h3{letter-spacing:-.025em}
+main:not(:has(.home-page)) p{line-height:1.6}
+main:not(:has(.home-page)) .eyebrow{font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:.13em;color:#326d5b}
+.interior-intro{position:relative;overflow:hidden;background:#e8efeb;border:1px solid #dce8e1;border-radius:18px;padding:34px 38px;margin-bottom:26px}
+.interior-intro:after{content:"";position:absolute;border:1px solid rgba(50,109,91,.12);border-radius:50%;width:210px;height:210px;right:-70px;top:-100px;pointer-events:none}
+.interior-intro h1{position:relative;margin:13px 0}.interior-intro p{position:relative;max-width:720px;margin:0;color:#526b65}.interior-intro p:last-child{margin-bottom:0}
+main:not(:has(.home-page)) .card{border-color:#dce6e1;box-shadow:0 5px 22px rgba(28,61,51,.04)}
+main:not(:has(.home-page)) .card h2{font-size:clamp(21px,2vw,25px)}
+main:not(:has(.home-page)) .metric{color:#285d51;letter-spacing:-.04em}
+main:not(:has(.home-page)) .btn.primary{background:#183c35;border-color:#183c35}
+main:not(:has(.home-page)) .btn:not(.primary){border-color:#c9d9d1}
+main:not(:has(.home-page)) .progress>div{background:#438b70}
+main:not(:has(.home-page)) .notice{background:#edf5f0;border-color:#cde3d5;border-radius:10px}
+main:not(:has(.home-page)) .issue-tags span{background:#e8f2eb;color:#285d51}
+main:not(:has(.home-page)) input:focus,main:not(:has(.home-page)) select:focus,main:not(:has(.home-page)) textarea:focus{border-color:#438b70}
+main:not(:has(.home-page)) .interest-option:has(input:checked){border-color:#438b70;background:#edf5f0}
+main:not(:has(.home-page)) .interest-option input{accent-color:#326d5b}
+.demo-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-steps .card{display:flex;flex-direction:column;align-items:flex-start}.demo-steps .card .btn{margin-top:auto}
+.onboarding-intro.interior-intro{max-width:none}
+@media(max-width:800px){main:not(:has(.home-page)){padding:22px 16px 60px}.interior-intro{padding:27px 23px;margin-bottom:20px}.demo-steps{grid-template-columns:1fr}}
