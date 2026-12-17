@@ -70,7 +70,7 @@ function icsText(value: unknown) {
 export default function LobbyistDashboard() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
-  const [profileError, setProfileError] = useState(false);
+  const [profileError, setProfileError] = useState(true);
   const [bids, setBids] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [deliverables, setDeliverables] = useState<any[]>([]);
