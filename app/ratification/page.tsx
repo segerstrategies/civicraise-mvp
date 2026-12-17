@@ -18,12 +18,14 @@ function RatificationDemo() {
 
   return (
     <>
+      <div className="interior-intro">
       <div className="eyebrow">BACKER REVIEW · DEMO</div>
       <h1>Ratification walkthrough</h1>
       <p className="muted">
         This browser-only demo uses sample pledges and votes. It does not save anything to CivicRaise.
       </p>
 
+      </div>
       <section className="card">
         <div className="eyebrow">SAMPLE OPEN BALLOT</div>
         <h2>Agricultural Right-to-Repair Act: Demo Campaign</h2>
@@ -243,12 +245,14 @@ export default function Ratification() {
 
   return (
     <>
+      <div className="interior-intro">
       <div className="eyebrow">BACKER REVIEW</div>
       <h1>Ratification</h1>
       <p className="muted">
         Review open ballots for campaigns you backed. Participation is weighted by your pledged dollars.
       </p>
 
+      </div>
       {loading ? (
         <div className="card"><p className="muted">Loading open ballots…</p></div>
       ) : message ? (
