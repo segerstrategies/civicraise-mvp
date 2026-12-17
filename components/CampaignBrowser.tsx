@@ -173,7 +173,7 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
         return (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0)
           || String(a.title || '').localeCompare(String(b.title || ''));
       }
-      if (sortOrder === 'most-funded') return percentFunded(b) - percentFunded(a)
+      if (sortOrder === 'most-funded') return cents(b.raised_cents, b.raised) - cents(a.raised_cents, a.raised)
         || String(a.title || '').localeCompare(String(b.title || ''));
       if (sortOrder === 'near-goal') {
         const remainingRatio = (campaign: Campaign) => {
