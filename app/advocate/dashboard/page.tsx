@@ -70,6 +70,7 @@ function icsText(value: unknown) {
 export default function LobbyistDashboard() {
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
+  const [profileError, setProfileError] = useState(true);
   const [bids, setBids] = useState<any[]>([]);
   const [contracts, setContracts] = useState<any[]>([]);
   const [deliverables, setDeliverables] = useState<any[]>([]);
@@ -123,6 +124,7 @@ export default function LobbyistDashboard() {
         const firstError = profileResult.error || bidsResult.error || contractsResult.error || rfpResult.error;
         if (firstError) setMessage(firstError.message);
 
+        setProfileError(Boolean(profileResult.error));
         setProfile(profileResult.data);
         setBids(bidsResult.data || []);
         setContracts(contractsResult.data || []);
@@ -232,10 +234,10 @@ export default function LobbyistDashboard() {
       <h1>Lobbyist dashboard</h1>
       <p className="muted">
         {profile?.firm_name || user?.email || 'Your firm'}
-        {' · '}Verification: {profile?.verification_status || 'profile not started'}
+        {' · '}Verification: {loading ? 'loading…' : profileError ? 'unavailable' : profile?.verification_status || 'profile not started'}
       </p>
       {message && <div className="notice">{message}</div>}
-      {String(profile?.verification_status || 'pending').toLowerCase() !== 'verified' && (
+      {!loading && !profileError && String(profile?.verification_status || 'pending').toLowerCase() !== 'verified' && (
         <section className="notice" aria-labelledby="profile-verification-heading">
           <h2 id="profile-verification-heading">
             Advocate profile: {String(profile?.verification_status || 'not started').replace(/_/g, ' ')}
