@@ -146,7 +146,7 @@ export default function Deliverables() {
     <>
       <div className="eyebrow">CONTRACT EXECUTION</div>
       <h1>Submit deliverable</h1>
-      <div className="card form">
+      <div className="card form deliverable-form">
         <p><strong>{contract.rfps?.title || 'Advocacy contract'}</strong> · {contract.status}</p>
         {!activeContract && <div className="notice">This contract is not accepting new deliverables.</div>}
         <label>

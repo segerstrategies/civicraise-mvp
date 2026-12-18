@@ -429,7 +429,8 @@ export default function Admin() {
         {milestones.length === 0 ? (
           <p className="muted">No milestones configured for this campaign yet.</p>
         ) : (
-          <table>
+          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
             <thead>
               <tr><th>Milestone</th><th>Amount</th><th>Due date and time</th><th></th></tr>
             </thead>
@@ -461,7 +462,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
 
@@ -470,7 +471,8 @@ export default function Admin() {
         {bids.length === 0 ? (
           <p className="muted">No bids for this campaign.</p>
         ) : (
-          <table>
+          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
             <thead>
               <tr><th>Advocate</th><th>Amount</th><th>Status</th><th></th></tr>
             </thead>
@@ -490,7 +492,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
 
@@ -499,7 +501,8 @@ export default function Admin() {
         {advocates.length === 0 ? (
           <p className="muted">No advocate profiles yet.</p>
         ) : (
-          <table>
+          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
             <thead>
               <tr><th>Firm</th><th>Status</th><th></th></tr>
             </thead>
@@ -521,7 +524,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
 
@@ -543,7 +546,8 @@ export default function Admin() {
         {deliverables.length === 0 ? (
           <p className="muted">No deliverables submitted for this campaign.</p>
         ) : (
-          <table>
+          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
             <thead>
               <tr><th>Milestone</th><th>Status</th><th>Submitted</th></tr>
             </thead>
@@ -556,7 +560,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
 
@@ -580,7 +584,8 @@ export default function Admin() {
           <p className="muted">No test-money entries recorded.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table>
+            <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
               <thead><tr><th>Campaign</th><th>Type</th><th>Test amount</th><th>Reference</th><th>Time</th></tr></thead>
               <tbody>{ledgerEntries.map((entry) => (
                 <tr key={entry.id}>
@@ -591,7 +596,7 @@ export default function Admin() {
                   <td>{new Date(entry.created_at).toLocaleString()}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></>
           </div>
         )}
       </section>
@@ -601,7 +606,8 @@ export default function Admin() {
         {auditEvents.length === 0 ? (
           <p className="muted">No audit events recorded.</p>
         ) : (
-          <table>
+          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
             <thead>
               <tr><th>Event</th><th>Entity</th><th>Details</th><th>Time</th></tr>
             </thead>
@@ -615,7 +621,7 @@ export default function Admin() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
 
