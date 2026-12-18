@@ -37,6 +37,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: npm run lint -- --quiet
       - run: npm run typecheck
       - run: npm run build
       - run: npm run test:db
