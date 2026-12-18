@@ -5,15 +5,18 @@ import RfpBrowser from '@/components/RfpBrowser';
 export default async function Rfps() {
   const supabase = await createClient();
   let rfps: any[] = demo;
+  let loadError = false;
 
   if (supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('rfps')
-      .select('*')
+      .select('*,campaigns!inner(status)')
       .eq('status', 'OPEN')
+      .eq('campaigns.status', 'RFP_OPEN')
       .order('created_at', { ascending: false });
 
-    if (data?.length) rfps = data;
+    rfps = data || [];
+    loadError = Boolean(error);
   }
 
   return (
@@ -21,7 +24,7 @@ export default async function Rfps() {
       <div className="eyebrow">ADVOCATE MARKETPLACE</div>
       <h1>Open RFPs</h1>
       <p className="muted">Test marketplace. Production contracts and payment rails are not active.</p>
-      <RfpBrowser rfps={rfps} />
+      {loadError ? <div className="notice" role="alert">RFPs could not be loaded. Please try again.</div> : <RfpBrowser rfps={rfps} />}
     </>
   );
 }

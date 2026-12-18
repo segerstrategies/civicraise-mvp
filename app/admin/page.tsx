@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase-browser';
+import CampaignSetup from '@/components/CampaignSetup';
 
 function toLocalDateTime(value?: string | null) {
   if (!value) return '';
@@ -15,6 +16,7 @@ function toLocalDateTime(value?: string | null) {
 
 export default function Admin() {
   const [user, setUser] = useState<any>(null);
+  const [loadingAdmin, setLoadingAdmin] = useState(true);
   const [profile, setProfile] = useState<any>(null);
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [campaign, setCampaign] = useState<any>(null);
@@ -207,7 +209,7 @@ export default function Admin() {
   }
 
   useEffect(() => {
-    load();
+    void load().finally(() => setLoadingAdmin(false));
   }, []);
 
   async function selectBid(id: string) {
@@ -310,6 +312,10 @@ export default function Admin() {
     await load();
   }
 
+  if (loadingAdmin) {
+    return <><div className="eyebrow">ADMIN · MVP</div><h1>Operations console</h1><p className="muted">Loading your account…</p></>;
+  }
+
   if (!user) {
     return (
       <>
@@ -392,6 +398,8 @@ export default function Admin() {
           <h2>{campaign?.title || 'No campaign selected'}</h2>
           <p>Status: <strong>{campaign?.status || 'N/A'}</strong></p>
           <div className="actions">
+            {campaign?.status === 'DRAFT' && <button className="btn primary" onClick={() => advance('UNDER_REVIEW')} disabled={!rfp || milestones.length === 0 || milestones.reduce((sum, item) => sum + Number(item.amount_cents || 0), 0) !== Number(campaign.goal_cents || 0)}>Send for review</button>}
+            {campaign?.status === 'UNDER_REVIEW' && <button className="btn primary" onClick={() => advance('PUBLISHED')}>Publish campaign</button>}
             <button className="btn" onClick={() => advance('FUNDED')} disabled={campaign?.status !== 'FUNDING'}>
               Mark funded
             </button>
@@ -403,7 +411,11 @@ export default function Admin() {
             </button>
           </div>
           <p className="muted">
-            {campaign?.status === 'FUNDING'
+            {campaign?.status === 'DRAFT'
+              ? 'Add an RFP and milestones totaling the campaign goal, then send it for review.'
+              : campaign?.status === 'UNDER_REVIEW'
+                ? 'Publish this campaign when it is ready for test pledges.'
+              : campaign?.status === 'FUNDING'
               ? 'Mark the campaign funded to open its RFP.'
               : campaign?.status === 'FUNDED'
                 ? 'Open the RFP to accept bids.'
@@ -421,6 +433,8 @@ export default function Admin() {
           <p>{bids.length} bid(s) submitted</p>
         </div>
       </div>
+
+      {campaign?.status === 'DRAFT' && <CampaignSetup key={campaign.id} campaign={campaign} rfp={rfp} milestones={milestones} onUpdate={load} />}
 
       <div className="card" style={{ marginTop: 18 }}>
         <h2>Milestone schedule</h2>
