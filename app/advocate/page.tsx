@@ -83,17 +83,12 @@ export default function Advocate() {
         return;
       }
 
-      const { data, error } = await supabase
-        .from('advocate_profiles')
-        .upsert({
-          id: user.id,
-          firm_name: firmName,
-          bio: bio.trim() || null,
-          registration_status: registration.trim() || null,
-          verification_status: profile?.verification_status || 'pending',
-        }, { onConflict: 'id' })
-        .select('*')
-        .single();
+      const fields = { firm_name: firmName, bio: bio.trim() || null,
+        registration_status: registration.trim() || null };
+      const change = profile
+        ? supabase.from('advocate_profiles').update(fields).eq('id', user.id)
+        : supabase.from('advocate_profiles').insert({ id: user.id, ...fields });
+      const { data, error } = await change.select('*').single();
 
       if (error) {
         setMessage(error.message);

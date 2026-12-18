@@ -127,3 +127,11 @@ should return a JSON response showing `database: connected` and `environment: te
 - Added uniqueness constraints for one bid per advocate/RFP and one contract per RFP.
 - Test pledges are accepted only while the campaign is PUBLISHED or FUNDING.
 - The benchmark seed starts PUBLISHED so the first test pledge can be made immediately.
+
+## v0.1 acceptance hardening (migration 017)
+
+Migration 017 introduces scoped transactional RPCs for deliverable submission, mock-weighted votes, formal disputes, advocate verification and ratification. One ballot is open at a time. A ratified milestone advances to the next milestone; only the last ratified milestone reaches simulated `DISBURSEMENT_PENDING`. Rejected or upheld work enters `CURE_REQUIRED` and may be resubmitted. No money is transferred.
+
+The Admin console displays the latest 100 test ledger entries. New test pledges carry their originating pledge reference; historical ledger records remain unchanged.
+
+**Deployment order:** First verify migrations 001–016 against the destination schema and reconcile any untracked history; do not replay old migrations blindly. Test 017 against a disposable database (`npm run test:db`). Coordinate migration 017 with the matching application deployment, as direct writes by the previous endpoints are intentionally disabled. Verify health, CI, and all three roles against a dedicated simulated campaign. Never run acceptance fixtures against the live database.

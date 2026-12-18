@@ -57,8 +57,8 @@ export default function Review() {
 
         const { data, error } = await supabase
           .from('deliverables')
-          .select('id,description,status,submitted_at,campaign_milestones(name,amount_cents),contracts(rfps(campaign_id,title))')
-          .eq('contracts.rfps.campaign_id', campaign.id)
+          .select('id,description,status,submitted_at,campaign_milestones!inner(name,amount_cents,campaign_id)')
+          .eq('campaign_milestones.campaign_id', campaign.id)
           .order('submitted_at', { ascending: false });
 
         if (cancelled) return;
@@ -185,14 +185,14 @@ export default function Review() {
                 placeholder="Explain what is missing or inaccurate."
                 minLength={10}
                 maxLength={2000}
-                disabled={!signedIn || submitting || selected?.status === 'DISPUTED'}
+                disabled={!signedIn || submitting || selected?.status !== 'SUBMITTED'}
               />
             </label>
             <p className="muted" aria-live="polite">{reason.trim().length}/2,000 characters (minimum 10).</p>
             <button
               className="btn"
               onClick={dispute}
-              disabled={!signedIn || submitting || !selected || selected.status === 'DISPUTED' || reason.trim().length < 10}
+              disabled={!signedIn || submitting || !selected || selected.status !== 'SUBMITTED' || reason.trim().length < 10}
             >
               {submitting ? 'Submitting dispute…' : 'Raise dispute'}
             </button>

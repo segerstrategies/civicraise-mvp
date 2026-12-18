@@ -72,7 +72,7 @@ function RatificationDemo() {
           <div className="notice" role="status">
             <strong>Demo result: {approved ? 'RATIFIED' : 'REJECTED'}</strong>
             <p>Quorum: {participating / totalPledged * 100}% (required 60%) · Approval: {yes / participating * 100}% (required 85%).</p>
-            <p>Demo campaign result: {approved ? 'DISBURSEMENT_PENDING' : 'DISPUTED'}.</p>
+            <p>Demo campaign result: {approved ? 'DISBURSEMENT_PENDING' : 'CURE_REQUIRED'}.</p>
             <p className="muted">In a real ballot, finalization also writes ledger and audit records. This demo only shows the outcome.</p>
           </div>
         )}
