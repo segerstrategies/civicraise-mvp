@@ -113,6 +113,7 @@ export default function Campaign() {
       setMessage(result.message || (response.ok ? 'Pledge recorded.' : 'Pledge could not be recorded.'));
       if (response.ok && result.campaign) {
         setRaised(Number(result.campaign.raised_cents || 0));
+        setCampaign((current: any) => current ? { ...current, status: result.campaign.status, raised_cents: result.campaign.raised_cents } : current);
       }
     } catch {
       setMessage('Unable to reach CivicRaise. Check your connection and try again.');
