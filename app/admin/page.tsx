@@ -26,6 +26,8 @@ export default function Admin() {
   const [deliverables, setDeliverables] = useState<any[]>([]);
   const [advocates, setAdvocates] = useState<any[]>([]);
   const [auditEvents, setAuditEvents] = useState<any[]>([]);
+  const [ledgerEntries, setLedgerEntries] = useState<any[]>([]);
+  const [ledgerError, setLedgerError] = useState('');
   const [campaignProposals, setCampaignProposals] = useState<any[]>([]);
   const [reviewingProposalId, setReviewingProposalId] = useState('');
   const [milestones, setMilestones] = useState<any[]>([]);
@@ -138,6 +140,10 @@ export default function Admin() {
       .maybeSingle();
 
     setProfile(p);
+    if (p?.role !== 'admin') {
+      setLedgerEntries([]);
+      return;
+    }
 
     const { data: cs } = await sb
       .from('campaigns')
@@ -155,7 +161,7 @@ export default function Admin() {
     setAdvocates(av || []);
 
     if (p?.role === 'admin') {
-      const [{ data: events }, { data: proposals }] = await Promise.all([
+      const [{ data: events }, { data: proposals }, { data: ledger, error: ledgerLoadError }] = await Promise.all([
         sb.from('audit_events')
           .select('id,event_type,entity_type,entity_id,payload,created_at')
           .order('created_at', { ascending: false })
@@ -164,7 +170,13 @@ export default function Admin() {
           .select('id,submitted_by,bill,title,objective,proposed_goal_cents,issue_areas,source_url,created_at')
           .eq('status', 'SUBMITTED')
           .order('created_at', { ascending: true }),
+        sb.from('ledger_entries')
+          .select('id,campaign_id,entry_type,amount_cents,reference_type,reference_id,created_at,campaigns(title)')
+          .order('created_at', { ascending: false })
+          .limit(100),
       ]);
+      setLedgerEntries(ledger || []);
+      setLedgerError(ledgerLoadError ? 'Could not load test-money ledger. Retry after checking database access.' : '');
       setAuditEvents(events || []);
       setCampaignProposals(proposals || []);
     } else {
@@ -554,12 +566,35 @@ export default function Admin() {
         {ballot ? (
           <>
             <p>Ballot: {ballot.status}</p>
-            <button className="btn primary" onClick={finalize}>Finalize ballot</button>
+            <button className="btn primary" onClick={finalize} disabled={ballot.status !== 'OPEN' || campaign?.status !== 'BACKER_REVIEW'}>Finalize ballot</button>
           </>
         ) : (
           <p>No ballot found for this campaign.</p>
         )}
       </div>
+
+      <section className="card" style={{ marginTop: 18 }}>
+        <h2>Test-money ledger</h2>
+        <p className="muted">Latest 100 entries across campaigns. All transactions are simulated; no real funds are collected or disbursed.</p>
+        {ledgerError ? <p role="alert">{ledgerError}</p> : ledgerEntries.length === 0 ? (
+          <p className="muted">No test-money entries recorded.</p>
+        ) : (
+          <div style={{ overflowX: 'auto' }}>
+            <table>
+              <thead><tr><th>Campaign</th><th>Type</th><th>Test amount</th><th>Reference</th><th>Time</th></tr></thead>
+              <tbody>{ledgerEntries.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{entry.campaigns?.title || entry.campaign_id || 'Unassigned'}</td>
+                  <td>{String(entry.entry_type).replace(/_/g, ' ')}</td>
+                  <td>{(Number(entry.amount_cents) / 100).toLocaleString(undefined, { style: 'currency', currency: 'USD' })}</td>
+                  <td>{entry.reference_type || '—'}{entry.reference_id && <small> · {entry.reference_id}</small>}</td>
+                  <td>{new Date(entry.created_at).toLocaleString()}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <div className="card" style={{ marginTop: 18 }}>
         <h2>Audit log</h2>
