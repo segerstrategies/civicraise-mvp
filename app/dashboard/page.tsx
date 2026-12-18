@@ -192,7 +192,8 @@ export default function Dashboard() {
         {pledges.length === 0 ? (
           <p className="muted">No pledges yet. <Link href="/campaigns">Explore campaigns.</Link></p>
         ) : (
-          <table>
+          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
+          <table tabIndex={0}>
             <thead><tr><th>Campaign</th><th>Amount</th><th>Date</th></tr></thead>
             <tbody>
               {pledges.map((pledge) => (
@@ -203,7 +204,7 @@ export default function Dashboard() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></>
         )}
       </div>
     </>
