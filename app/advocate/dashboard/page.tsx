@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase-browser';
+import PracticeBidOpportunities from '@/components/PracticeBidOpportunities';
 
 function formatMoney(cents: number) {
   return '$' + (Number(cents || 0) / 100).toLocaleString(undefined, {
@@ -114,8 +115,9 @@ export default function LobbyistDashboard() {
             .eq('advocate_id', currentUser.id)
             .order('created_at', { ascending: false }),
           sb.from('rfps')
-            .select('id,title,slug,budget_cents,deadline', { count: 'exact' })
+            .select('id,title,slug,budget_cents,deadline,campaigns!inner(status)', { count: 'exact' })
             .eq('status', 'OPEN')
+            .eq('campaigns.status', 'RFP_OPEN')
             .order('deadline', { ascending: true, nullsFirst: false }),
         ]);
 
@@ -324,6 +326,7 @@ export default function LobbyistDashboard() {
                 ))}
               </div>
             )}
+            {!loading && <PracticeBidOpportunities />}
           </div>
 
           <div>
