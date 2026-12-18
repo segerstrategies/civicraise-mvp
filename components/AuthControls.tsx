@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase-browser';
+import { isAuthSessionMissingError } from '@supabase/supabase-js';
 
 export default function AuthControls() {
   const [email, setEmail] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export default function AuthControls() {
     supabase.auth.getUser()
       .then(({ data, error }) => {
         if (cancelled) return;
-        if (error) setMessage('Could not verify your session. Refresh the page to try again.');
+        if (error && !isAuthSessionMissingError(error)) setMessage('Could not verify your session. Refresh the page to try again.');
         setEmail(data.user?.email ?? null);
         setReady(true);
       })
