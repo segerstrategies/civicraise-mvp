@@ -58,3 +58,5 @@ main:not(:has(.home-page)) .interest-option input{accent-color:#326d5b}
 .deliverable-form p{overflow-wrap:anywhere}
 .mobile-table-hint{display:none}
 @media(max-width:800px){.mobile-table-hint{display:block;color:var(--muted);font-size:13px;margin:12px 0 4px}.civic-guide{position:relative;right:auto;bottom:auto;margin:0 16px 16px;display:flex;flex-direction:column;align-items:flex-end}.civic-guide-panel{max-height:min(650px,calc(100vh - 110px))}}
+
+.admin-bid-list{display:grid;gap:16px}.admin-bid{border:1px solid var(--line);border-radius:8px;padding:18px;min-width:0}.admin-bid h3{margin:0 0 10px}.admin-bid p{margin:8px 0}.admin-bid-proposal{white-space:pre-wrap;overflow-wrap:anywhere}.admin-bid .btn{margin-top:8px}

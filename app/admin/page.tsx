@@ -485,28 +485,25 @@ export default function Admin() {
         {bids.length === 0 ? (
           <p className="muted">No bids for this campaign.</p>
         ) : (
-          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
-          <table tabIndex={0}>
-            <thead>
-              <tr><th>Advocate</th><th>Amount</th><th>Status</th><th></th></tr>
-            </thead>
-            <tbody>
-              {bids.map((b) => (
-                <tr key={b.id}>
-                  <td>{b.advocate_id}</td>
-                  <td>${(b.amount_cents / 100).toLocaleString()}</td>
-                  <td>{b.status}</td>
-                  <td>
-                    {b.status === 'SUBMITTED' && (
-                      <button className="btn primary" onClick={() => selectBid(b.id)} disabled={campaign?.status !== 'BID_REVIEW' || rfp?.status !== 'OPEN'}>
-                        Select
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table></>
+          <div className="admin-bid-list">
+            {bids.map((bid) => {
+              const advocate = advocates.find((item) => item.id === bid.advocate_id);
+              const name = advocate?.firm_name?.trim() || `Advocate ${bid.advocate_id}`;
+              return (
+                <article className="admin-bid" key={bid.id}>
+                  <h3>{name}</h3>
+                  <p><strong>Bid:</strong> ${(bid.amount_cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · <strong>Status:</strong> {bid.status}</p>
+                  <p><strong>Proposal</strong></p>
+                  <p className="admin-bid-proposal">{bid.proposal?.trim() || 'No proposal provided.'}</p>
+                  {bid.status === 'SUBMITTED' && (
+                    <button className="btn primary" onClick={() => selectBid(bid.id)} disabled={campaign?.status !== 'BID_REVIEW' || rfp?.status !== 'OPEN'} aria-label={`Select bid from ${name}`}>
+                      Select bid
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
         )}
       </div>
 
