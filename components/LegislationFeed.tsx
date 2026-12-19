@@ -51,6 +51,8 @@ export default function LegislationFeed({ legislation, userId, interests, initia
 
   return <>
     <div className="notice"><strong>Your choices stay private to your account.</strong> A response is saved privately so you can change or remove it later. It is separate from pledges and ratification votes.</div>
+    <p className="muted">{interests.length ? `Bills matching your saved interests appear first: ${interests.join(', ')}.` : 'Choose issue areas in your profile to see matching bills first.'} <Link href="/profile">Update interests</Link></p>
+    <p className="form-help">This is a curated feed, not a live legislative tracker. Check the official bill page for the latest status.</p>
     {!userId && <div className="notice">Sign in to save a private position. <Link href="/auth">Sign in</Link></div>}
     {message && <p role="status" aria-live="polite" className="muted">{message}</p>}
     <label className="issue-filter">Browse by issue area<select value={issueFilter} onChange={(event) => setIssueFilter(event.target.value)}><option>All issues</option>{issueAreas.map((area) => <option key={area}>{area}</option>)}</select></label>
@@ -63,7 +65,7 @@ export default function LegislationFeed({ legislation, userId, interests, initia
           <div className="eyebrow">{item.bill_code} · {item.bill_status}</div><h2>{item.title}</h2><p className="muted">{item.summary}</p>
           {item.issue_areas.length > 0 && <p className="issue-tags">{item.issue_areas.map((area) => <span key={area}>{area}</span>)}</p>}
           {item.latest_action && <p className="muted"><strong>Latest action:</strong> {item.latest_action}</p>}
-          <p className="form-help">Source checked {new Date(`${item.verified_at}T00:00:00`).toLocaleDateString()}</p>
+          <p className="form-help">{item.verified_at ? `Source checked ${new Date(`${item.verified_at}T00:00:00`).toLocaleDateString()}` : 'Source verification date unavailable'}</p>
           <div className="actions">
             <button type="button" className={current === 'SUPPORT' ? 'btn primary' : 'btn'} aria-pressed={current === 'SUPPORT'} disabled={!userId || isBusy} onClick={() => void saveStance(item.bill_code, 'SUPPORT')}>Support</button>
             <button type="button" className={current === 'OPPOSE' ? 'btn primary' : 'btn'} aria-pressed={current === 'OPPOSE'} disabled={!userId || isBusy} onClick={() => void saveStance(item.bill_code, 'OPPOSE')}>Oppose</button>
