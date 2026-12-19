@@ -131,6 +131,7 @@ export default function ProposeCampaignPage() {
         <div className="eyebrow">CAMPAIGN INTAKE · FREE</div>
         <h1>Propose a campaign</h1>
         <p className="muted">Suggest a bill and explain the public objective. CivicRaise admins review proposals before a campaign is created. This does not collect money or publish anything automatically.</p>
+        <p className="muted"><strong>What happens next:</strong> An admin reviews your proposal, prepares a campaign and milestones, and may publish it for test pledges. If funding reaches its goal, an advocate opportunity can be opened.</p>
       </div>
       <form className="card form" onSubmit={submit}>
         <label>Campaign title<input required minLength={5} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="A clear, public-facing title" /></label>
