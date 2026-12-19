@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import DemoJourney from '@/components/DemoJourney';
 
 const steps = [
   { number: '01', title: 'Discover an issue', text: 'Browse legislation by issue area and record a support or oppose position for free.', href: '/legislation', action: 'Explore legislation' },
@@ -15,6 +16,8 @@ export default function DemoWalkthrough() {
       <h1>From an issue to action</h1>
       <p className="muted">Follow the journey from discovering legislation to reviewing advocacy work. Some actions require sign-in; the sample review is available without changing campaign data.</p>
       </div>
+      <DemoJourney />
+      <h2>Explore the platform</h2>
       <div className="grid demo-steps">
         {steps.map((step) => (
           <section className="card" key={step.number}>
