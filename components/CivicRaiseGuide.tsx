@@ -36,6 +36,7 @@ export default function CivicRaiseGuide() {
   const [accountEmail, setAccountEmail] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [sending, setSending] = useState(false);
+  const [emailFallback, setEmailFallback] = useState<Entry | null>(null);
 
   useEffect(() => {
     try {
@@ -64,8 +65,10 @@ export default function CivicRaiseGuide() {
     try {
       const response = await fetch('/api/guide-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) });
       const result = await response.json().catch(() => ({}));
-      return response.ok ? 'Sent to William Lockhart.' : (result.message || 'Email delivery is unavailable.');
-    } catch { return 'Email delivery is unavailable.'; }
+      if (response.ok) return 'Sent to William Lockhart.';
+      setEmailFallback(entry);
+      return result.message || 'Email delivery is unavailable.';
+    } catch { setEmailFallback(entry); return 'Email delivery is unavailable.'; }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -73,6 +76,7 @@ export default function CivicRaiseGuide() {
     const text = value.trim();
     if (!text || sending) return;
     setSending(true);
+    setEmailFallback(null);
     const entry: Entry = { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, type: mode === 'ask' ? 'question' : 'note', page, text, createdAt: new Date().toISOString() };
     const savedLocally = persist([entry, ...entries]);
     setValue('');
@@ -94,9 +98,10 @@ export default function CivicRaiseGuide() {
       <div className="civic-guide-tabs" role="tablist" aria-label="Guide mode"><button type="button" role="tab" aria-selected={mode === 'ask'} className={mode === 'ask' ? 'active' : ''} onClick={() => setMode('ask')}>Ask CivicRaise</button><button type="button" role="tab" aria-selected={mode === 'note'} className={mode === 'note' ? 'active' : ''} onClick={() => setMode('note')}>Save a note</button></div>
       <form onSubmit={submit} className="civic-guide-form"><label htmlFor="civic-guide-input">{mode === 'ask' ? 'What would you like to know?' : 'What would you like to remember?'}</label><textarea id="civic-guide-input" maxLength={3000} aria-describedby="civic-guide-limit" value={value} onChange={(event) => setValue(event.target.value)} placeholder={mode === 'ask' ? 'For example, how does ratification work?' : `Add a note about ${page}`} rows={3}/><span id="civic-guide-limit" className="form-help">{value.length} / 3,000 characters</span><button className="btn primary" type="submit" disabled={sending}>{sending ? 'Sending…' : mode === 'ask' ? 'Ask and send' : 'Save and send'}</button></form>
       {reply && <p className="civic-guide-reply" role="status">{reply}</p>}
+      {emailFallback && <p><a href={`mailto:${RECIPIENT}?subject=${encodeURIComponent(`CivicRaise ${emailFallback.type} from ${emailFallback.page}`)}&body=${encodeURIComponent(`${emailFallback.text}\n\nPage: ${emailFallback.page}`)}`}>Open an email draft instead</a> <span className="form-help">You can review and send it from your email app.</span></p>}
       <button type="button" className="civic-guide-notes-toggle" onClick={() => setShowHistory((current) => !current)}>{showHistory ? 'Hide' : 'View'} page history ({pageEntries.length})</button>
       {showHistory && <div className="civic-guide-notes">{pageEntries.length === 0 ? <p className="muted">No entries on this page yet.</p> : pageEntries.map((entry) => <div className="civic-guide-note" key={entry.id}><p><strong>{entry.type === 'note' ? 'Note' : 'Question'}:</strong> {entry.text}</p><span>{new Date(entry.createdAt).toLocaleString()}</span></div>)}</div>}
-      <p className="civic-guide-disclosure">Each submitted note or question is also sent to {RECIPIENT}. The browser keeps a local history for this demo.</p>
+      <p className="civic-guide-disclosure">The guide provides predefined answers. When you submit, CivicRaise attempts to email your note or question to {RECIPIENT}; the message above confirms whether it was sent. A local history is kept in this browser.</p>
     </div>}
     <button className="civic-guide-launcher" type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open}>{open ? 'Close guide' : 'Ask CivicRaise'}</button>
   </aside>;
