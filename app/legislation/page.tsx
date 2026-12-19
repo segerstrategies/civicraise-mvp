@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase-server';
 import LegislationFeed from '@/components/LegislationFeed';
+import { refreshBillActions } from '@/lib/congress';
 
 export default async function LegislationPage() {
   const supabase = await createClient();
@@ -15,7 +16,7 @@ export default async function LegislationPage() {
       .eq('published', true)
       .order('title', { ascending: true });
 
-    if (data) legislation = data;
+    if (data) legislation = await refreshBillActions(data, process.env.CONGRESS_API_KEY);
 
     const { data: auth } = await supabase.auth.getUser();
     userId = auth.user?.id ?? null;
