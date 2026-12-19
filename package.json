@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "test:congress": "node --test tests/congress.test.mjs",
     "test:db": "bash scripts/test-db.sh"
   },
   "dependencies": {
