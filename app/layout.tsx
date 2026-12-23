@@ -3,6 +3,7 @@ import Link from 'next/link';
 import AuthControls from '@/components/AuthControls';
 import Navigation from '@/components/Navigation';
 import CivicRaiseGuide from '@/components/CivicRaiseGuide';
+import SiteAnalytics from '@/components/SiteAnalytics';
 
 export const metadata = {
   title: 'CivicRaise MVP',
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main id="main-content" tabIndex={-1}>{children}</main>
         <CivicRaiseGuide />
+        <SiteAnalytics />
       </body>
     </html>
   );
