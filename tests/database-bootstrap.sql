@@ -16,6 +16,7 @@ create schema if not exists auth;
 create table auth.users (
   id uuid primary key,
   email text,
+  is_anonymous boolean not null default false,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );

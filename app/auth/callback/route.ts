@@ -11,13 +11,21 @@ export async function GET(request: Request) {
   if (!sb) return NextResponse.redirect(new URL('/auth?error=not_configured', url.origin))
   const { error } = await sb.auth.exchangeCodeForSession(code)
   if (error) return NextResponse.redirect(new URL(`/auth?error=${encodeURIComponent(error.message)}`, url.origin))
-  const safeRequestedNext = requestedNext?.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\')
-    ? requestedNext
-    : null
+  let safeRequestedNext: string | null = null
+  if (requestedNext?.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\')) {
+    const target = new URL(requestedNext, url.origin)
+    if (target.origin === url.origin && !target.pathname.startsWith('/auth') && !target.pathname.startsWith('/api/')) {
+      safeRequestedNext = target.pathname + target.search + target.hash
+    }
+  }
+  const { data: { user }, error: userError } = await sb.auth.getUser()
+  if (userError || !user || user.is_anonymous || !user.email_confirmed_at) {
+    await sb.auth.signOut()
+    return NextResponse.redirect(new URL('/auth?error=confirm_email', url.origin))
+  }
   let next = safeRequestedNext || '/dashboard'
 
   if (!safeRequestedNext) {
-    const { data: { user } } = await sb.auth.getUser()
     if (user) {
       const { data: profile } = await sb
         .from('profiles')

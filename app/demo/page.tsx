@@ -14,7 +14,7 @@ export default function DemoWalkthrough() {
       <div className="interior-intro">
       <div className="eyebrow">CIVICRAISE · DEMO WALKTHROUGH</div>
       <h1>From an issue to action</h1>
-      <p className="muted">Follow the journey from discovering legislation to reviewing advocacy work. Some actions require sign-in; the sample review is available without changing campaign data.</p>
+      <p className="muted">Follow the journey from discovering legislation to reviewing advocacy work. You are signed in. The sample review is available without changing campaign data.</p>
       </div>
       <DemoJourney />
       <h2>Explore the platform</h2>
