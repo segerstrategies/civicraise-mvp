@@ -7,6 +7,7 @@ export default function Profile() {
   const [user, setUser] = useState<any>(null);
   const [name, setName] = useState('');
   const [role, setRole] = useState('citizen');
+  const [demoPersona, setDemoPersona] = useState<{ affiliation: string; background: string } | null>(null);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,6 +45,8 @@ export default function Profile() {
         }
         setName(data?.full_name || '');
         setRole(data?.role || 'citizen');
+        const { data: demo } = await supabase.from('demo_personas').select('affiliation,background').eq('user_id', currentUser.id).maybeSingle();
+        if (!cancelled) setDemoPersona(demo || null);
       } catch (error) {
         if (!cancelled) {
           setMessage(error instanceof Error ? error.message : 'Could not load your profile.');
@@ -104,6 +107,7 @@ export default function Profile() {
       <div className="eyebrow">PROFILE</div>
       <h1>Your profile</h1>
       <p className="muted">Update your interests, location, and contact details in <a href="/onboarding">onboarding preferences</a>.</p>
+      {demoPersona && <section className="card narrow"><div className="eyebrow">FICTIONAL DEMO PROFILE</div><h2>{demoPersona.affiliation}</h2><p>{demoPersona.background}</p><p className="muted">This is a simulated persona, not a real user.</p></section>}
       <form className="card form narrow" onSubmit={save}>
         <label>
           Full name
