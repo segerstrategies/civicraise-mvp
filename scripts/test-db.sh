@@ -31,3 +31,5 @@ psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/campaign_setup_
 psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/demo_persona_budget.sql
 
 psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/legacy_function_security.sql
+
+psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/registration_required.sql

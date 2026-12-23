@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import './login.css';
 import { createClient } from '@/lib/supabase-browser';
 
 function getSafeNextPath() {
@@ -8,7 +10,7 @@ function getSafeNextPath() {
   if (!requested?.startsWith('/') || requested.startsWith('//') || requested.includes('\\')) return null;
 
   const destination = new URL(requested, window.location.origin);
-  return destination.origin === window.location.origin
+  return destination.origin === window.location.origin && !destination.pathname.startsWith('/auth') && !destination.pathname.startsWith('/api/')
     ? destination.pathname + destination.search + destination.hash
     : null;
 }
@@ -18,6 +20,7 @@ export default function Auth() {
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [message, setMessage] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -54,6 +57,11 @@ export default function Auth() {
       }
 
       if (mode === 'signin') {
+        if (!result.data.user?.email_confirmed_at || result.data.user.is_anonymous) {
+          await supabase.auth.signOut();
+          setMessage('Confirm your email address before signing in.');
+          return;
+        }
         if (nextPath) {
           location.href = nextPath;
           return;
@@ -80,7 +88,7 @@ export default function Auth() {
         return;
       }
 
-      if (result.data.session) {
+      if (result.data.session && result.data.user?.email_confirmed_at && !result.data.user.is_anonymous) {
         location.href = nextPath || '/onboarding';
         return;
       }
@@ -101,41 +109,44 @@ export default function Auth() {
   const signingIn = mode === 'signin';
 
   return (
-    <div className="narrow">
-      <div className="eyebrow">CIVICRAISE ACCOUNT</div>
-      <h1>{signingIn ? 'Sign in' : 'Create account'}</h1>
-      <form className="card form" onSubmit={submit}>
-        <label>
-          Email
-          <input
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            type="email"
-            autoComplete="email"
-            required
-            disabled={isSubmitting}
-          />
-        </label>
-        <label>
-          Password
-          <input
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            type="password"
-            autoComplete={signingIn ? 'current-password' : 'new-password'}
-            minLength={6}
-            required
-            disabled={isSubmitting}
-          />
-        </label>
-        <button className="btn primary" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Working…' : signingIn ? 'Sign in' : 'Create account'}
-        </button>
-        {message && <p className="muted" role="status" aria-live="polite">{message}</p>}
-      </form>
-      <button className="link-button" type="button" onClick={toggleMode} disabled={isSubmitting}>
-        {signingIn ? 'Need an account? Create one' : 'Already have an account? Sign in'}
-      </button>
+    <div className="login-shell">
+      <aside className="login-brand-panel">
+        <div className="login-wordmark">CIVICRAISE</div>
+        <div>
+          <p className="login-kicker">A NEW WAY TO TAKE ACTION</p>
+          <h1>Fund the change<br/><em>you want to see.</em></h1>
+          <p>Discover issues, explore campaigns, and see how transparent advocacy works.</p>
+        </div>
+        <div className="login-demo"><span/> DEMO ENVIRONMENT · TEST MONEY ONLY</div>
+      </aside>
+      <section className="login-panel" aria-labelledby="login-title">
+        <div className="login-mobile-brand">CIVICRAISE</div>
+        <div className="login-form-box">
+          <div className="login-security"><ShieldCheck size={18} aria-hidden="true"/> Registered access</div>
+          <h2 id="login-title">{signingIn ? 'Welcome back' : 'Create your account'}</h2>
+          <p className="login-description">{signingIn ? 'Sign in to enter CivicRaise, including the demo.' : 'Register with your email to explore the CivicRaise demo.'}</p>
+          <div className="login-tabs" role="group" aria-label="Account access">
+            <button type="button" aria-pressed={signingIn} disabled={isSubmitting} onClick={() => { setMode('signin'); setMessage(''); }}>Sign in</button>
+            <button type="button" aria-pressed={!signingIn} disabled={isSubmitting} onClick={() => { setMode('signup'); setMessage(''); }}>Create account</button>
+          </div>
+          <form className="form login-form" onSubmit={submit}>
+            <label>Email address
+              <input value={email} onChange={event => setEmail(event.target.value)} type="email" placeholder="you@example.com" autoComplete="email" required disabled={isSubmitting}/>
+            </label>
+            <label>Password
+              <div className="login-password">
+                <input value={password} onChange={event => setPassword(event.target.value)} type={showPassword ? 'text' : 'password'} autoComplete={signingIn ? 'current-password' : 'new-password'} minLength={signingIn ? undefined : 12} required disabled={isSubmitting} placeholder={signingIn ? 'Enter your password' : 'At least 12 characters'}/>
+                <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
+              </div>
+              {!signingIn && <span className="form-help">Use a unique password with at least 12 characters.</span>}
+            </label>
+            <button className="btn primary login-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Working…' : signingIn ? 'Sign in to CivicRaise' : 'Create account'}</button>
+            {message && <p className="login-status" role="status" aria-live="polite">{message}</p>}
+          </form>
+          <p className="login-footnote">{signingIn ? 'New to CivicRaise?' : 'Already registered?'} <button type="button" className="link-button" onClick={toggleMode} disabled={isSubmitting}>{signingIn ? 'Create an account' : 'Sign in'}</button></p>
+          <p className="login-test-note">No real payments are processed in this demo.</p>
+        </div>
+      </section>
     </div>
   );
 }

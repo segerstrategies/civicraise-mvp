@@ -42,7 +42,7 @@ select set_config('request.jwt.claim.sub','',true);
 set local role anon;
 do $$ begin
  if public.is_admin() then raise exception 'Anonymous admin check returned true'; end if;
- if not exists(select 1 from public.campaigns where id='20000000-0000-0000-0000-000000000010') then raise exception 'Public discovery broken'; end if;
+ if exists(select 1 from public.campaigns where id='20000000-0000-0000-0000-000000000010') then raise exception 'Unauthenticated campaign discovery exposed'; end if;
  if exists(select 1 from public.campaigns where id='20000000-0000-0000-0000-000000000011') then raise exception 'Private campaign visible'; end if;
  perform count(*) from public.deliverables;
  begin
@@ -54,6 +54,7 @@ select set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002'
 set local role authenticated;
 do $$ begin
  if public.is_admin() then raise exception 'Citizen admin check returned true'; end if;
+ if not exists(select 1 from public.campaigns where id='20000000-0000-0000-0000-000000000010') then raise exception 'Registered campaign discovery broken'; end if;
  update public.profiles set full_name='Updated Security Test Citizen' where id=auth.uid();
  if (select full_name from public.profiles where id=auth.uid()) is distinct from 'Updated Security Test Citizen' then raise exception 'Own profile update failed'; end if;
  begin
