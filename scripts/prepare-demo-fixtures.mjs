@@ -13,7 +13,7 @@ if (personas.length !== 10) throw new Error('Exactly 10 demo personas are requir
 const quote = (value) => `'${String(value).replaceAll("'", "''")}'`;
 const json = (value) => `${quote(JSON.stringify(value))}::jsonb`;
 const emails = personas.map((_, index) => `demo-civicraise-${String(index + 1).padStart(2, '0')}@civicraise-test.invalid`);
-const slugs = ['demo-simulation-repair-access', 'demo-simulation-community-health', 'demo-simulation-advocacy-rfp'];
+const slugs = ['demo-simulation-repair-access', 'demo-simulation-community-health', 'demo-simulation-technology-access', 'demo-simulation-advocacy-rfp'];
 const credentials = [];
 const statements = [
   'begin;',
@@ -38,8 +38,9 @@ for (let i = 0; i < personas.length; i++) {
 statements.push(`insert into public.campaigns (id,slug,title,description,goal_cents,raised_cents,status,issue_areas) values
   (gen_random_uuid(),${quote(slugs[0])},'DEMO — Rural repair access','Fictional campaign for simulated test activity.',100000,0,'PUBLISHED',array['Agriculture & food systems']),
   (gen_random_uuid(),${quote(slugs[1])},'DEMO — Community health access','Fictional campaign for simulated test activity.',100000,0,'PUBLISHED',array['Health care']),
-  (gen_random_uuid(),${quote(slugs[2])},'DEMO — Advocacy request','Fictional opportunity for simulated test bidding.',100000,0,'RFP_OPEN',array['Agriculture & food systems']);`);
-statements.push(`insert into public.rfps (campaign_id,slug,title,budget_cents,status) select id,'demo-simulation-advocacy-rfp','DEMO — Advocacy proposal',10000,'OPEN' from public.campaigns where slug=${quote(slugs[2])};`);
+  (gen_random_uuid(),${quote(slugs[2])},'DEMO — Community technology access','Fictional campaign for simulated test activity.',100000,0,'PUBLISHED',array['Technology & privacy']),
+  (gen_random_uuid(),${quote(slugs[3])},'DEMO — Advocacy request','Fictional opportunity for simulated test bidding.',100000,0,'RFP_OPEN',array['Agriculture & food systems']);`);
+statements.push(`insert into public.rfps (campaign_id,slug,title,budget_cents,status) select id,'demo-simulation-advocacy-rfp','DEMO — Advocacy proposal',10000,'OPEN' from public.campaigns where slug=${quote(slugs[3])};`);
 statements.push('commit;');
 writeFileSync(join(outputDir, 'demo-persona-credentials.json'), JSON.stringify(credentials, null, 2), { flag: 'wx', mode: 0o600 });
 writeFileSync(join(outputDir, 'demo-persona-seed.sql'), statements.join('\n') + '\n', { flag: 'wx', mode: 0o600 });
