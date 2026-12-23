@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { deadlineLabel } from '@/lib/deadlines.mjs';
 
 type Rfp = {
   id?: string;
@@ -36,13 +37,8 @@ function formatDeadline(value?: string | null) {
 }
 
 function deadlineHint(value?: string | null) {
-  const time = parseDeadline(value);
-  if (time === null) return '';
-  const days = Math.ceil((time - Date.now()) / 86400000);
-  if (days < 0) return ' · Deadline passed';
-  if (days === 0) return ' · Due today';
-  if (days === 1) return ' · Due in 1 day';
-  return days <= 7 ? ` · Due in ${days} days` : '';
+  if (parseDeadline(value) === null) return '';
+  return ` · ${deadlineLabel(value)}`;
 }
 
 export default function RfpBrowser({ rfps }: { rfps: Rfp[] }) {

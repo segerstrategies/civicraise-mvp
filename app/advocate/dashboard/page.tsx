@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase-browser';
 import PracticeBidOpportunities from '@/components/PracticeBidOpportunities';
+import { deadlineLabel } from '@/lib/deadlines.mjs';
 
 function formatMoney(cents: number) {
   return '$' + (Number(cents || 0) / 100).toLocaleString(undefined, {
@@ -18,17 +19,6 @@ function formatDate(value?: string | null) {
   return Number.isNaN(date.getTime())
     ? 'Date unavailable'
     : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function deadlineLabel(value?: string | null) {
-  if (!value) return 'No deadline announced';
-  const time = new Date(value).getTime();
-  if (Number.isNaN(time)) return 'Deadline unavailable';
-  const days = Math.ceil((time - Date.now()) / (1000 * 60 * 60 * 24));
-  if (days < 0) return 'Deadline passed';
-  if (days === 0) return 'Due today';
-  if (days === 1) return '1 day left';
-  return days + ' days left';
 }
 
 function formatStatus(value?: string | null) {
