@@ -29,3 +29,5 @@ psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/v01_atomic_revi
 psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/campaign_setup_guards.sql
 
 psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/demo_persona_budget.sql
+
+psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/legacy_function_security.sql
