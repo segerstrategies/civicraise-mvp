@@ -10,12 +10,15 @@ export default async function Rfps() {
   if (supabase) {
     const { data, error } = await supabase
       .from('rfps')
-      .select('*,campaigns!inner(status)')
+      .select('*,campaigns!inner(status,title)')
       .eq('status', 'OPEN')
       .eq('campaigns.status', 'RFP_OPEN')
       .order('created_at', { ascending: false });
 
-    rfps = data || [];
+    rfps = (data || []).map((rfp) => {
+      const campaign = Array.isArray(rfp.campaigns) ? rfp.campaigns[0] : rfp.campaigns;
+      return { ...rfp, campaign: campaign?.title || '' };
+    });
     loadError = Boolean(error);
   }
 
