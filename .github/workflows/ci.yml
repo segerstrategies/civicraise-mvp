@@ -40,5 +40,6 @@ jobs:
       - run: npm run lint -- --quiet
       - run: npm run typecheck
       - run: npm run test:congress
+      - run: npm run test:deadlines
       - run: npm run build
       - run: npm run test:db
