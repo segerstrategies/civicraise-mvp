@@ -16,6 +16,7 @@ export default function ProposeCampaignPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [signInHref, setSignInHref] = useState('/auth');
   const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const [bill, setBill] = useState('');
   const [title, setTitle] = useState('');
   const [objective, setObjective] = useState('');
@@ -58,7 +59,7 @@ export default function ProposeCampaignPage() {
           .eq('submitted_by', user.id)
           .order('created_at', { ascending: false });
         if (cancelled) return;
-        if (error) setMessage('Your proposal history is unavailable right now.');
+        if (error) setHistoryUnavailable(true);
         else setProposals(data || []);
       }
       setLoading(false);
@@ -150,7 +151,8 @@ export default function ProposeCampaignPage() {
       {message && <p className="notice" role="status" aria-live="polite">{message}</p>}
       <section className="card" style={{ marginTop: 18 }}>
         <h2>Your proposals</h2>
-        {proposals.length === 0 ? <p className="muted">You have not submitted a campaign proposal yet.</p> : (
+        {historyUnavailable && <p role="status" className="muted">Your previous proposals could not be loaded. To retry, copy any unfinished text before refreshing the page.</p>}
+        {proposals.length === 0 ? (!historyUnavailable && <p className="muted">You have not submitted a campaign proposal yet.</p>) : (
           <div className="proposal-list">{proposals.map((proposal) => <article key={proposal.id}><strong>{proposal.title}</strong><p className="muted">{proposal.bill || 'Bill not specified'} · {proposal.status.replace(/_/g, ' ').toLowerCase()} · {new Date(proposal.created_at).toLocaleDateString()}</p>{proposal.status === 'APPROVED' && <p className="muted">A draft campaign was created and is awaiting admin setup.</p>}</article>)}</div>
         )}
       </section>
