@@ -12,6 +12,7 @@ export default function Dashboard() {
   const [pendingReviews, setPendingReviews] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
+  const [demoBudget, setDemoBudget] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,7 +39,7 @@ export default function Dashboard() {
         setSignedIn(true);
         setEmail(user.email ?? '');
 
-        const [{ data: pledgeRows, error: pledgeError }, { data: profile }] = await Promise.all([
+        const [{ data: pledgeRows, error: pledgeError }, { data: profile }, { data: demo }] = await Promise.all([
           supabase
             .from('pledges')
             .select('id,amount_cents,created_at,campaign_id,campaigns(title,bill)')
@@ -49,9 +50,11 @@ export default function Dashboard() {
             .select('interest_areas')
             .eq('id', user.id)
             .maybeSingle(),
+          supabase.from('demo_personas').select('budget_cents').eq('user_id', user.id).maybeSingle(),
         ]);
 
         if (cancelled) return;
+        setDemoBudget(demo ? Number(demo.budget_cents) : null);
         setInterestAreas(
           Array.isArray(profile?.interest_areas)
             ? profile.interest_areas.filter((area: unknown): area is string => typeof area === 'string')
@@ -151,6 +154,7 @@ export default function Dashboard() {
       <h1>Your CivicRaise activity</h1>
       {email && <p className="muted">Signed in as {email}</p>}</div>
       {message && <div className="notice" role="alert">{message}</div>}
+      {demoBudget !== null && <div className="notice"><strong>Fictional demo account.</strong> Test budget: ${(demoBudget / 100).toFixed(2)}. {message ? 'Remaining balance unavailable.' : `Remaining: $${Math.max(0, demoBudget / 100 - total).toFixed(2)}.`} No real funds are used.</div>}
 
       <div className="grid">
         <div className="card">

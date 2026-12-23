@@ -345,6 +345,8 @@ export default function Admin() {
       <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
       <h1>Operations console</h1></div>
 
+      <p><Link href="/admin/demo-personas" className="btn">View demo personas</Link></p>
+
       {msg && <div className="notice">{msg}</div>}
 
       <section className="card" style={{ marginBottom: 18 }}>
