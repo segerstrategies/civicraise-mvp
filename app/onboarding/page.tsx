@@ -60,6 +60,7 @@ export default function Onboarding() {
   const [email, setEmail] = useState('');
   const [form, setForm] = useState<ProfileForm>(emptyForm);
   const [loading, setLoading] = useState(true);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const [messageIsError, setMessageIsError] = useState(false);
@@ -106,6 +107,7 @@ export default function Onboarding() {
           postalCode: profile.postal_code ?? '',
           interestAreas: Array.isArray(profile.interest_areas) ? profile.interest_areas : [],
         });
+        setProfileLoaded(true);
       } catch (error) {
         if (!cancelled) {
           setMessage(error instanceof Error ? error.message : 'Could not load your onboarding details.');
@@ -135,7 +137,7 @@ export default function Onboarding() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId || saving) return;
+    if (!userId || !profileLoaded || saving) return;
 
     if (!email.trim()) {
       setMessage('A valid email address is required for your CivicRaise account.');
@@ -191,6 +193,17 @@ export default function Onboarding() {
         <p className="muted">Sign in to set up your interests and location.</p>
         {message && <p className="onboarding-error" role="alert">{message}</p>}
         <a className="btn primary" href="/auth">Sign in</a>
+      </div>
+    );
+  }
+
+  if (!profileLoaded) {
+    return (
+      <div className="narrow">
+        <div className="eyebrow">GETTING STARTED</div>
+        <h1>We couldn’t load your profile</h1>
+        <p className="onboarding-error" role="alert">{message || 'Please try again before editing your details.'}</p>
+        <button className="btn primary" type="button" onClick={() => window.location.reload()}>Try again</button>
       </div>
     );
   }
