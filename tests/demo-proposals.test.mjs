@@ -17,9 +17,9 @@ test('creates a labeled issue-matched proposal for the normal review queue', () 
   assert.equal(proposal.proposed_goal_cents, 100000);
 });
 
-test('caps proposals and skips lobbyists, wrong days, and unrelated bills', () => {
+test('caps proposals and skips invalid profiles, wrong days, and unrelated bills', () => {
   assert.equal(demoProposalCandidate({ ...input, existing: true }), null);
-  assert.equal(demoProposalCandidate({ ...input, index: 9 }), null);
+  assert.equal(demoProposalCandidate({ ...input, index: 10 }), null);
   assert.equal(demoProposalCandidate({ ...input, dayIndex: 4 }), null);
   assert.equal(demoProposalCandidate({ ...input, interests: ['Housing'] }), null);
 });
