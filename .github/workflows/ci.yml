@@ -46,6 +46,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:congress
       - run: npm run test:deadlines
+      - run: npm run test:demo-proposals
       - run: npm run build
       - name: Run five role-based QA testers (isolated PostgreSQL)
         run: npm run test:db
