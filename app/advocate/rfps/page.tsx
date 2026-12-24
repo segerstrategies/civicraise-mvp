@@ -12,6 +12,7 @@ export default async function Rfps() {
       .from('rfps')
       .select('*,campaigns!inner(status,title)')
       .eq('status', 'OPEN')
+      .or('deadline.is.null,deadline.gt.' + new Date().toISOString())
       .eq('campaigns.status', 'RFP_OPEN')
       .order('created_at', { ascending: false });
 

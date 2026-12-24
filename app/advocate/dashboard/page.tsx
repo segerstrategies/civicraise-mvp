@@ -107,6 +107,7 @@ export default function LobbyistDashboard() {
           sb.from('rfps')
             .select('id,title,slug,budget_cents,deadline,campaigns!inner(status)', { count: 'exact' })
             .eq('status', 'OPEN')
+            .or('deadline.is.null,deadline.gt.' + new Date().toISOString())
             .eq('campaigns.status', 'RFP_OPEN')
             .order('deadline', { ascending: true, nullsFirst: false }),
         ]);

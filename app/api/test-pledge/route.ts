@@ -1,16 +1,13 @@
+import { pledgeCents } from '@/lib/submissions.mjs';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 
-const minimumPledgeCents = 99;
-const maximumPledgeCents = 1_000_000;
-
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
-  const amount = Number(body.amount);
-  const amountCents = Math.round(amount * 100);
+  const body = (await req.json().catch(() => null)) ?? {};
+  const amountCents = pledgeCents(body.amount);
   const campaignId = typeof body.campaignId === 'string' ? body.campaignId : '';
 
-  if (!campaignId || !Number.isFinite(amount) || amountCents < minimumPledgeCents || amountCents > maximumPledgeCents) {
+  if (!campaignId || amountCents === null) {
     return NextResponse.json(
       { message: 'Choose a test pledge amount between $0.99 and $10,000.' },
       { status: 400 }
@@ -39,7 +36,7 @@ export async function POST(req: Request) {
 
   if (error) {
     const status = error.message.includes('not accepting pledges') ? 409 : 400;
-    return NextResponse.json({ message: error.message }, { status });
+    return NextResponse.json({ message: status === 409 ? 'This campaign is no longer accepting pledges.' : 'Could not record this test pledge. Check campaign status.' }, { status });
   }
 
   return NextResponse.json({

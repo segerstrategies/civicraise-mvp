@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase-browser';
 import CampaignSetup from '@/components/CampaignSetup';
@@ -38,90 +38,65 @@ export default function Admin() {
   const [milestoneMessage, setMilestoneMessage] = useState('');
   const [msg, setMsg] = useState('');
 
+  const selection = useRef('');
+  const requestNumber = useRef(0);
+  const [campaignLoading, setCampaignLoading] = useState(false);
+  const [campaignError, setCampaignError] = useState('');
+
   async function loadCampaign(campaignId: string) {
-    const sb = createClient();
-    if (!sb || !campaignId) return;
-
+    const seq = ++requestNumber.current;
+    selection.current = campaignId;
     setSelectedCampaignId(campaignId);
-
-    const { data: c } = await sb
-      .from('campaigns')
-      .select('*')
-      .eq('id', campaignId)
-      .maybeSingle();
-
-    setCampaign(c);
-
-    if (!c) {
-      setRfp(null);
-      setBids([]);
-      setContracts([]);
-      setBallot(null);
-      setDeliverables([]);
-      setMilestones([]);
-      setDueDateDrafts({});
-      return;
-    }
-
-    const { data: milestoneRows } = await sb
-      .from('campaign_milestones')
-      .select('*')
-      .eq('campaign_id', c.id)
-      .order('sequence');
-
-    const loadedMilestones = milestoneRows || [];
-    setMilestones(loadedMilestones);
-    setDueDateDrafts(Object.fromEntries(loadedMilestones.map((item: any) => [
-      item.id,
-      toLocalDateTime(item.due_at),
-    ])));
+    setCampaignError('');
+    setCampaignLoading(Boolean(campaignId));
+    setCampaign(null);
+    setRfp(null);
+    setBids([]);
+    setContracts([]);
+    setBallot(null);
+    setDeliverables([]);
+    setMilestones([]);
+    setDueDateDrafts({});
     setMilestoneMessage('');
+    if (!campaignId) return;
 
-    const { data: r } = await sb
-      .from('rfps')
-      .select('*')
-      .eq('campaign_id', c.id)
-      .maybeSingle();
-
-    setRfp(r);
-
-    if (r) {
-      const { data: b } = await sb
-        .from('bids')
-        .select('*')
-        .eq('rfp_id', r.id)
-        .order('created_at');
-
-      setBids(b || []);
-
-      const { data: cs } = await sb
-        .from('contracts')
-        .select('*')
-        .eq('rfp_id', r.id);
-
-      setContracts(cs || []);
-    } else {
-      setBids([]);
-      setContracts([]);
+    try {
+      const sb = createClient();
+      if (!sb) throw new Error();
+      const [c, m, r, ballotResult, work] = await Promise.all([
+        sb.from('campaigns').select('*').eq('id', campaignId).single(),
+        sb.from('campaign_milestones').select('*').eq('campaign_id', campaignId).order('sequence'),
+        sb.from('rfps').select('*').eq('campaign_id', campaignId).maybeSingle(),
+        sb.from('ratification_ballots').select('*').eq('campaign_id', campaignId)
+          .order('opened_at', { ascending: false }).limit(1).maybeSingle(),
+        sb.from('deliverables').select('*,campaign_milestones(name),contracts!inner(advocate_id,rfps!inner(campaign_id))')
+          .eq('contracts.rfps.campaign_id', campaignId).order('submitted_at', { ascending: false }),
+      ]);
+      if (seq !== requestNumber.current) return;
+      if (!c.data || c.error || m.error || r.error || ballotResult.error || work.error) throw new Error();
+      if (r.data) {
+        const [bidRows, contractRows] = await Promise.all([
+          sb.from('bids').select('*').eq('rfp_id', r.data.id).order('created_at'),
+          sb.from('contracts').select('*').eq('rfp_id', r.data.id),
+        ]);
+        if (seq !== requestNumber.current) return;
+        if (bidRows.error || contractRows.error) throw new Error();
+        setBids(bidRows.data || []);
+        setContracts(contractRows.data || []);
+      }
+      setCampaign(c.data);
+      setRfp(r.data);
+      setMilestones(m.data || []);
+      setDueDateDrafts(Object.fromEntries((m.data || []).map((item: any) => [
+        item.id, toLocalDateTime(item.due_at),
+      ])));
+      setBallot(ballotResult.data);
+      setDeliverables(work.data || []);
+    } catch {
+      if (seq === requestNumber.current) setCampaignError('Could not load all campaign details. Actions are unavailable.');
+    } finally {
+      if (seq === requestNumber.current) setCampaignLoading(false);
     }
-
-    const { data: bl } = await sb
-      .from('ratification_ballots')
-      .select('*')
-      .eq('campaign_id', c.id)
-      .order('opened_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    setBallot(bl);
-
-    const { data: d } = await sb
-      .from('deliverables')
-      .select('*,campaign_milestones(name),contracts!inner(advocate_id,rfps!inner(campaign_id))')
-      .eq('contracts.rfps.campaign_id', c.id)
-      .order('submitted_at', { ascending: false });
-
-    setDeliverables(d || []);
   }
 
   async function load() {
@@ -188,7 +163,7 @@ export default function Admin() {
 
     if (availableCampaigns.length) {
       const existingSelection = availableCampaigns.find(
-        (item) => item.id === selectedCampaignId
+        (item) => item.id === selection.current
       );
 
       const preferredCampaign =
@@ -199,12 +174,7 @@ export default function Admin() {
         existingSelection?.id || preferredCampaign.id
       );
     } else {
-      setCampaign(null);
-      setRfp(null);
-      setBids([]);
-      setContracts([]);
-      setBallot(null);
-      setDeliverables([]);
+      await loadCampaign('');
     }
   }
 
@@ -389,6 +359,8 @@ export default function Admin() {
             </option>
           ))}
         </select>
+        {campaignLoading && <p role="status">Loading campaign details…</p>}
+        {campaignError && <p role="alert">{campaignError} <button className="btn" onClick={() => loadCampaign(selectedCampaignId)}>Retry</button></p>}
         <p className="muted">
           Actions below apply to the selected campaign and its associated RFP.
         </p>

@@ -52,6 +52,21 @@ set local role authenticated;
 do $$ begin
   if not exists(select 1 from public.rfps where id='10000000-0000-0000-0000-000000000020' and status='OPEN') then raise exception 'Verified advocate cannot see open RFP'; end if;
 end $$;
+-- Keep the same advocate, campaign and bid for the negative and positive cases.
+reset role;
+update public.rfps set deadline=now() - interval '1 minute' where id='10000000-0000-0000-0000-000000000020';
+set local role authenticated;
+do $$ begin
+  begin
+    insert into public.bids(rfp_id,advocate_id,amount_cents,proposal,status) values
+      ('10000000-0000-0000-0000-000000000020',auth.uid(),500,'Synthetic bid for acceptance test','SUBMITTED');
+    raise exception 'Expired RFP accepted a bid';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+update public.rfps set deadline=now() + interval '1 day' where id='10000000-0000-0000-0000-000000000020';
+set local role authenticated;
 insert into public.bids(id,rfp_id,advocate_id,amount_cents,proposal,status) values
  ('10000000-0000-0000-0000-000000000030','10000000-0000-0000-0000-000000000020',auth.uid(),500,'Synthetic bid for acceptance test','SUBMITTED');
 reset role;

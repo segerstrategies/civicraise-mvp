@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase-browser';
 
 export default function Dashboard() {
+  const [activityLoaded, setActivityLoaded] = useState(false);
   const [pledges, setPledges] = useState<any[]>([]);
   const [email, setEmail] = useState('');
   const [interestAreas, setInterestAreas] = useState<string[]>([]);
@@ -42,7 +43,7 @@ export default function Dashboard() {
         const [{ data: pledgeRows, error: pledgeError }, { data: profile }, { data: demo }] = await Promise.all([
           supabase
             .from('pledges')
-            .select('id,amount_cents,created_at,campaign_id,campaigns(title,bill)')
+            .select('id,amount_cents,created_at,campaign_id,campaigns(title,bill,slug)')
             .eq('user_id', user.id)
             .order('created_at', { ascending: false }),
           supabase
@@ -61,12 +62,13 @@ export default function Dashboard() {
             : []
         );
         if (pledgeError) {
-          setMessage(pledgeError.message);
+          setMessage('Your pledge history is unavailable. Refresh to retry.');
           return;
         }
 
         const rows = pledgeRows ?? [];
         setPledges(rows);
+        setActivityLoaded(true);
         const campaignIds = Array.from(new Set(
           rows.map((pledge: any) => pledge.campaign_id).filter(Boolean)
         ));
@@ -84,7 +86,7 @@ export default function Dashboard() {
 
         if (cancelled) return;
         if (ballotError) {
-          setMessage(ballotError.message);
+          setMessage('Could not check pending votes. You can still open the review page.');
           return;
         }
 
@@ -102,7 +104,7 @@ export default function Dashboard() {
 
         if (cancelled) return;
         if (voteError) {
-          setMessage(voteError.message);
+          setMessage('Could not check pending votes. You can still open the review page.');
           return;
         }
 
@@ -146,6 +148,14 @@ export default function Dashboard() {
     );
   }
 
+  if (!activityLoaded) return (
+    <section className="card">
+      <h1>Your CivicRaise activity</h1>
+      <p role="alert">Could not load your pledge history.</p>
+      <button className="btn" onClick={() => window.location.reload()}>Retry</button>
+    </section>
+  );
+
   const total = pledges.reduce((sum, pledge) => sum + Number(pledge.amount_cents || 0), 0) / 100;
 
   return (
@@ -168,7 +178,7 @@ export default function Dashboard() {
         <div className="card">
           <div className="metric">{pendingReviews === null ? '—' : pendingReviews}</div>
           <p className="muted">Pending reviews</p>
-          {pendingReviews ? (
+          {pendingReviews !== 0 ? (
             <Link href="/ratification" className="btn primary">Review open ballots</Link>
           ) : (
             <p className="muted">Open ballots for campaigns you backed that still need your vote.</p>
@@ -202,7 +212,11 @@ export default function Dashboard() {
             <tbody>
               {pledges.map((pledge) => (
                 <tr key={pledge.id}>
-                  <td>{pledge.campaigns?.bill} · {pledge.campaigns?.title}</td>
+                  <td>{pledge.campaigns ? (
+                    <Link href={'/campaigns/' + encodeURIComponent(pledge.campaigns.slug || pledge.campaign_id)}>
+                      {[pledge.campaigns.bill, pledge.campaigns.title].filter(Boolean).join(' · ') || 'View campaign'}
+                    </Link>
+                  ) : 'Campaign unavailable'}</td>
                   <td>{'$'}{(pledge.amount_cents / 100).toFixed(2)}</td>
                   <td>{new Date(pledge.created_at).toLocaleDateString()}</td>
                 </tr>
