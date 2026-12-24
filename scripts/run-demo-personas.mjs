@@ -31,7 +31,7 @@ for (const [index, credential] of creds.entries()) {
   try {
     const { data: persona, error: personaError } = await sb.from('demo_personas').select('budget_cents').eq('user_id', auth.user.id).maybeSingle();
     if (personaError || persona?.budget_cents !== 10000) throw new Error('Demo budget is missing; refusing to run.');
-    if (index < 9 && index % 3 === dayIndex % 3) {
+    if (index < 10 && index % 3 === dayIndex % 3) {
       const [profile, published, previousProposals] = await Promise.all([
         sb.from('profiles').select('interest_areas').eq('id', auth.user.id).single(),
         sb.from('legislation_items').select('bill_code,title,issue_areas,source_url').eq('published', true).order('bill_code').limit(100),
