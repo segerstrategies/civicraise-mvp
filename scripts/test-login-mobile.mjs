@@ -11,7 +11,10 @@ const browser=await chromium.launch({headless:true});
 try {
  for (const width of [320,375,390,430,768,1280]) {
   const page=await browser.newPage({viewport:{width,height:844},isMobile:width<768,hasTouch:width<768,deviceScaleFactor:1});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // Vercel Analytics is hosted by Vercel, not by the local Next.js test server.
+  // Stub only that script; all application requests and browser errors remain checked.
+  await page.route('**/_vercel/insights/script.js*', route=>route.fulfill({status:200,contentType:'application/javascript',body:'/* Vercel-hosted analytics omitted in local browser tests */'}));
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
   await page.goto(base+'/demo');
   await page.waitForURL('**/auth?next=%2Fdemo');
   await page.getByRole('heading',{name:'Welcome back'}).waitFor();
