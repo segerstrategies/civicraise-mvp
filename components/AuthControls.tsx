@@ -78,6 +78,7 @@ export default function AuthControls() {
       {email ? (
         <>
           <span className="session">{email}</span>
+          <Link href="/auth/security" className="link-button">Security</Link>
           <button className="link-button" type="button" onClick={signOut} disabled={signingOut}>
             {signingOut ? 'Signing out…' : 'Sign out'}
           </button>
