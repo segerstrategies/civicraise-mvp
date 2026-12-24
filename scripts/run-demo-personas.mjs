@@ -3,6 +3,7 @@
 // This script does not send messages or use the Vercel page-view tracker.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
+import { demoProposalCandidate } from '../lib/demo-proposals.mjs';
 
 if (process.argv[2] !== '--run' || !process.argv[3]) throw new Error('Usage: node scripts/run-demo-personas.mjs --run /absolute/private/credentials.json');
 const url = process.env.CIVICRAISE_DEMO_SUPABASE_URL;
@@ -13,7 +14,12 @@ const creds = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 if (creds.length !== 10 || creds.some((c) => !/^demo-civicraise-\d\d@civicraise-test\.invalid$/.test(c.email))) throw new Error('Expected exactly 10 labeled demo accounts.');
 const slugList = ['demo-simulation-repair-access', 'demo-simulation-community-health', 'demo-simulation-technology-access'];
 const day = new Date().toISOString().slice(0, 10);
-const dayIndex = Math.floor(Date.now() / 86400000);
+let dayIndex = Math.floor(Date.now() / 86400000);
+const proposalsOnly = process.argv.includes('--proposals-only');
+if (process.env.CIVICRAISE_DEMO_TEST_DAY_INDEX) {
+  if (expectedRef !== 'ydnznicjouoknfgxziws' || !proposalsOnly || !/^\d+$/.test(process.env.CIVICRAISE_DEMO_TEST_DAY_INDEX)) throw new Error('Test-day overrides are restricted to staging proposal tests.');
+  dayIndex = Number(process.env.CIVICRAISE_DEMO_TEST_DAY_INDEX);
+}
 const logPath = process.env.CIVICRAISE_DEMO_ACTIVITY_LOG;
 if (!logPath || !logPath.startsWith('/')) throw new Error('Set an absolute path for the private activity log.');
 function record(entry) { appendFileSync(logPath, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\n', { mode: 0o600 }); }
@@ -25,6 +31,24 @@ for (const [index, credential] of creds.entries()) {
   try {
     const { data: persona, error: personaError } = await sb.from('demo_personas').select('budget_cents').eq('user_id', auth.user.id).maybeSingle();
     if (personaError || persona?.budget_cents !== 10000) throw new Error('Demo budget is missing; refusing to run.');
+    if (index < 9 && index % 3 === dayIndex % 3) {
+      const [profile, published, previousProposals] = await Promise.all([
+        sb.from('profiles').select('interest_areas').eq('id', auth.user.id).single(),
+        sb.from('legislation_items').select('bill_code,title,issue_areas,source_url').eq('published', true).order('bill_code').limit(100),
+        sb.from('campaign_proposals').select('id').eq('submitted_by', auth.user.id).like('title', 'DEMO — %').limit(1),
+      ]);
+      if (profile.error || published.error || previousProposals.error) throw new Error('Could not check demo proposal eligibility.');
+      const proposal = demoProposalCandidate({ index, dayIndex, bills: published.data ?? [], interests: profile.data?.interest_areas ?? [], existing: Boolean(previousProposals.data?.length) });
+      if (proposal) {
+        const { stance, ...fields } = proposal;
+        const position = await sb.from('legislation_stances').upsert({ user_id: auth.user.id, bill_code: fields.bill, stance }, { onConflict: 'user_id,bill_code' });
+        if (position.error) throw position.error;
+        const submitted = await sb.from('campaign_proposals').insert({ submitted_by: auth.user.id, ...fields }).select('id').single();
+        if (submitted.error) throw submitted.error;
+        record({ persona: index + 1, action: 'campaign_proposal', bill: fields.bill, stance, proposal_id: submitted.data.id });
+      }
+    }
+    if (proposalsOnly) continue;
     const { data: campaigns, error: campaignError } = await sb.from('campaigns').select('id,slug,status').in('slug', slugList);
     if (campaignError || campaigns?.length !== slugList.length) throw new Error('The three labeled demo campaigns are missing.');
     const { data: pledges, error: pledgeError } = await sb.from('pledges').select('amount_cents').eq('user_id', auth.user.id).eq('provider', 'mock');
