@@ -43,3 +43,11 @@ jobs:
       - run: npm run test:deadlines
       - run: npm run build
       - run: npm run test:db
+      - name: Install pinned browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Verify registration-only login on mobile and desktop
+        run: |
+          npm run start -- --hostname 127.0.0.1 > /tmp/civicraise-login-server.log 2>&1 &
+          node scripts/test-login-mobile.mjs
