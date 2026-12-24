@@ -19,6 +19,11 @@ grant insert,update on public.advocate_profiles,public.bids,public.pledges,publi
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
 set local role authenticated;
 select public.record_test_pledge('10000000-0000-0000-0000-000000000010',auth.uid(),500,'SYNTHETIC-TEST');
+do $ begin
+  if not exists(select 1 from public.profiles where id=auth.uid() and role='citizen') then raise exception 'Citizen profile unavailable'; end if;
+  if not exists(select 1 from public.campaigns where id='10000000-0000-0000-0000-000000000010') then raise exception 'Citizen cannot discover campaign'; end if;
+  if not exists(select 1 from public.pledges where user_id=auth.uid() and campaign_id='10000000-0000-0000-0000-000000000010' and provider='mock' and amount_cents=500) then raise exception 'Citizen cannot see own test pledge'; end if;
+end $;
 do $$ begin
   if exists(select 1 from public.ledger_entries where campaign_id='10000000-0000-0000-0000-000000000010') then raise exception 'Citizen can read admin ledger'; end if;
   begin
@@ -44,6 +49,9 @@ select public.admin_advance_campaign('10000000-0000-0000-0000-000000000010','RFP
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 set local role authenticated;
+do $ begin
+  if not exists(select 1 from public.rfps where id='10000000-0000-0000-0000-000000000020' and status='OPEN') then raise exception 'Verified advocate cannot see open RFP'; end if;
+end $;
 insert into public.bids(id,rfp_id,advocate_id,amount_cents,proposal,status) values
  ('10000000-0000-0000-0000-000000000030','10000000-0000-0000-0000-000000000020',auth.uid(),500,'Synthetic bid for acceptance test','SUBMITTED');
 reset role;
@@ -62,6 +70,11 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 set local role authenticated;
+do $ begin
+  if not exists(select 1 from public.bids where id='10000000-0000-0000-0000-000000000030' and status='SELECTED' and advocate_id=auth.uid()) then raise exception 'Advocate cannot see selected bid'; end if;
+  if not exists(select 1 from public.contracts where id=current_setting('test.contract')::uuid and advocate_id=auth.uid() and status='ACTIVE') then raise exception 'Advocate cannot see active contract'; end if;
+  if (select count(*) from public.campaign_milestones where campaign_id='10000000-0000-0000-0000-000000000010')<>2 then raise exception 'Advocate cannot see milestone schedule'; end if;
+end $;
 select set_config('test.deliverable',r->>'deliverableId',true),set_config('test.ballot',r->>'ballotId',true)
 from (select public.submit_deliverable(current_setting('test.contract')::uuid,'10000000-0000-0000-0000-000000000011','Synthetic milestone deliverable for acceptance.') as r) x;
 do $$ begin
@@ -147,6 +160,10 @@ do $$ begin
   if (public.finalize_ratification(current_setting('test.ballot')::uuid)->>'campaignStatus')<>'DISBURSEMENT_PENDING' then raise exception 'MVP final milestone did not reach simulated release'; end if;
   if (select count(*) from public.ledger_entries where campaign_id='10000000-0000-0000-0000-000000000010' and entry_type='RATIFICATION_APPROVED')<>2 then raise exception 'Missing or duplicate ratification ledger entries'; end if;
   if not exists(select 1 from public.ledger_entries where campaign_id='10000000-0000-0000-0000-000000000010' and entry_type='TEST_PLEDGE' and reference_id is not null and amount_cents=500) then raise exception 'Missing linked mock pledge ledger entry'; end if;
+  if (select count(*) from public.pledges p join public.ledger_entries l on l.reference_id=p.id and l.reference_type='pledge' and l.entry_type='TEST_PLEDGE' and l.amount_cents=p.amount_cents and l.campaign_id=p.campaign_id where p.campaign_id='10000000-0000-0000-0000-000000000010' and p.provider='mock')<>1 then raise exception 'Pledge ledger does not reconcile exactly'; end if;
+  if (select count(*) from public.pledges p join public.audit_events a on a.entity_id=p.id and a.entity_type='pledge' and a.event_type='TEST_PLEDGE_RECORDED' and (a.payload->>'testMoneyOnly')::boolean where p.campaign_id='10000000-0000-0000-0000-000000000010')<>1 then raise exception 'Pledge audit does not reconcile exactly'; end if;
+  if exists(select 1 from public.pledges where campaign_id='10000000-0000-0000-0000-000000000010' and provider<>'mock') then raise exception 'Real money detected'; end if;
+  if (select count(*) from public.ratification_ballots b join public.ledger_entries l on l.reference_id=b.id and l.reference_type='ratification_ballot' and l.entry_type='RATIFICATION_APPROVED' and l.amount_cents=0 where b.campaign_id='10000000-0000-0000-0000-000000000010' and b.status='RATIFIED')<>2 then raise exception 'Ratified ballots do not reconcile to ledger'; end if;
   if (select count(*) from public.audit_events where event_type='RATIFICATION_FINALIZED' and (payload->>'testMoneyOnly')::boolean)<>2 then raise exception 'Missing or duplicate finalization audit events'; end if;
 end $$;
 reset role;

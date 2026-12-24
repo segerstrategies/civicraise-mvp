@@ -2,6 +2,10 @@ name: CivicRaise CI
 
 on:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    # Daily isolated QA: 13:23 UTC (8:23 AM EST / 9:23 AM EDT).
+    - cron: '23 13 * * *'
   push:
     branches:
       - main
@@ -11,6 +15,7 @@ permissions:
 
 jobs:
   verify:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -42,7 +47,8 @@ jobs:
       - run: npm run test:congress
       - run: npm run test:deadlines
       - run: npm run build
-      - run: npm run test:db
+      - name: Run five role-based QA testers (isolated PostgreSQL)
+        run: npm run test:db
       - name: Install pinned browser test runner
         run: |
           npm install --no-save --package-lock=false playwright@1.62.1
