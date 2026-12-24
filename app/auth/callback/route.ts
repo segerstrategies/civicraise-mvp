@@ -23,6 +23,9 @@ export async function GET(request: Request) {
     await sb.auth.signOut()
     return NextResponse.redirect(new URL('/auth?error=confirm_email', url.origin))
   }
+  if (url.searchParams.get('flow') === 'recovery') {
+    return NextResponse.redirect(new URL('/auth/reset', url.origin))
+  }
   let next = safeRequestedNext || '/dashboard'
 
   if (!safeRequestedNext) {

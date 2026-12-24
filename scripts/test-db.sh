@@ -33,3 +33,5 @@ psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/demo_persona_bu
 psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/legacy_function_security.sql
 
 psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/registration_required.sql
+
+psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/admin_mfa.sql

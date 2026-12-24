@@ -10,6 +10,7 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   let registered = false
+  let needsMfa = false
   if (url && key) {
     try {
       const supabase = createServerClient(url, key, {
@@ -24,6 +25,11 @@ export async function middleware(request: NextRequest) {
       })
       const { data: { user }, error } = await supabase.auth.getUser()
       registered = !error && !!user && !user.is_anonymous && !!user.email_confirmed_at
+      if (registered && path !== '/auth/security') {
+        needsMfa = true
+        const { data, error: mfaError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        needsMfa = !!mfaError || (data?.nextLevel === 'aal2' && data.currentLevel !== 'aal2')
+      }
     } catch {
       // Fail closed when the authentication service cannot verify the session.
     }
@@ -42,6 +48,18 @@ export async function middleware(request: NextRequest) {
     return denied
   }
 
+  if (needsMfa) {
+    const destination = request.nextUrl.clone()
+    destination.pathname = '/auth/security'
+    destination.search = ''
+    destination.searchParams.set('next', path + request.nextUrl.search)
+    const denied = path.startsWith('/api/')
+      ? NextResponse.json({message:'Complete two-factor verification.'}, {status:403})
+      : NextResponse.redirect(destination,303)
+    response.cookies.getAll().forEach(cookie=>denied.cookies.set(cookie))
+    denied.headers.set('Cache-Control','private, no-store')
+    return denied
+  }
   response.headers.set('Cache-Control', 'private, no-store')
   return response
 }
