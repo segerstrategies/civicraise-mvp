@@ -19,11 +19,11 @@ grant insert,update on public.advocate_profiles,public.bids,public.pledges,publi
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000002',true);
 set local role authenticated;
 select public.record_test_pledge('10000000-0000-0000-0000-000000000010',auth.uid(),500,'SYNTHETIC-TEST');
-do $ begin
+do $$ begin
   if not exists(select 1 from public.profiles where id=auth.uid() and role='citizen') then raise exception 'Citizen profile unavailable'; end if;
   if not exists(select 1 from public.campaigns where id='10000000-0000-0000-0000-000000000010') then raise exception 'Citizen cannot discover campaign'; end if;
   if not exists(select 1 from public.pledges where user_id=auth.uid() and campaign_id='10000000-0000-0000-0000-000000000010' and provider='mock' and amount_cents=500) then raise exception 'Citizen cannot see own test pledge'; end if;
-end $;
+end $$;
 do $$ begin
   if exists(select 1 from public.ledger_entries where campaign_id='10000000-0000-0000-0000-000000000010') then raise exception 'Citizen can read admin ledger'; end if;
   begin
@@ -49,9 +49,9 @@ select public.admin_advance_campaign('10000000-0000-0000-0000-000000000010','RFP
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 set local role authenticated;
-do $ begin
+do $$ begin
   if not exists(select 1 from public.rfps where id='10000000-0000-0000-0000-000000000020' and status='OPEN') then raise exception 'Verified advocate cannot see open RFP'; end if;
-end $;
+end $$;
 insert into public.bids(id,rfp_id,advocate_id,amount_cents,proposal,status) values
  ('10000000-0000-0000-0000-000000000030','10000000-0000-0000-0000-000000000020',auth.uid(),500,'Synthetic bid for acceptance test','SUBMITTED');
 reset role;
@@ -70,11 +70,11 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-0000-0000-000000000003',true);
 set local role authenticated;
-do $ begin
+do $$ begin
   if not exists(select 1 from public.bids where id='10000000-0000-0000-0000-000000000030' and status='SELECTED' and advocate_id=auth.uid()) then raise exception 'Advocate cannot see selected bid'; end if;
   if not exists(select 1 from public.contracts where id=current_setting('test.contract')::uuid and advocate_id=auth.uid() and status='ACTIVE') then raise exception 'Advocate cannot see active contract'; end if;
   if (select count(*) from public.campaign_milestones where campaign_id='10000000-0000-0000-0000-000000000010')<>2 then raise exception 'Advocate cannot see milestone schedule'; end if;
-end $;
+end $$;
 select set_config('test.deliverable',r->>'deliverableId',true),set_config('test.ballot',r->>'ballotId',true)
 from (select public.submit_deliverable(current_setting('test.contract')::uuid,'10000000-0000-0000-0000-000000000011','Synthetic milestone deliverable for acceptance.') as r) x;
 do $$ begin
