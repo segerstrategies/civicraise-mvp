@@ -56,14 +56,14 @@ end $$;
 reset role;
 update public.rfps set deadline=now() - interval '1 minute' where id='10000000-0000-0000-0000-000000000020';
 set local role authenticated;
-do $ begin
+do $$ begin
   begin
     insert into public.bids(rfp_id,advocate_id,amount_cents,proposal,status) values
       ('10000000-0000-0000-0000-000000000020',auth.uid(),500,'Synthetic bid for acceptance test','SUBMITTED');
     raise exception 'Expired RFP accepted a bid';
   exception when insufficient_privilege then null;
   end;
-end $;
+end $$;
 reset role;
 update public.rfps set deadline=now() + interval '1 day' where id='10000000-0000-0000-0000-000000000020';
 set local role authenticated;

@@ -7,6 +7,19 @@ for (let i = 0; i < 30; i++) {
   if(i===29)throw new Error('App did not start');
   await new Promise(resolve=>setTimeout(resolve,1000));
 }
+// Exercise protected pages and API routes without a session or external credentials.
+for (const path of ['/dashboard','/admin','/advocate/dashboard','/campaigns','/ratification']) {
+  const response = await fetch(base + path, { redirect: 'manual' });
+  assert.equal(response.status, 303, path);
+  const target = new URL(response.headers.get('location'), base);
+  assert.equal(target.pathname, '/auth');
+  assert.equal(target.searchParams.get('next'), path);
+}
+for (const path of ['/api/test-pledge','/api/test-bid','/api/admin/select-bid']) {
+  const response = await fetch(base + path, { method: 'POST', redirect: 'manual', body: '{}' });
+  assert.equal(response.status, 401, path);
+  assert.match(response.headers.get('cache-control') || '', /no-store/);
+}
 const browser=await chromium.launch({headless:true});
 try {
  for (const width of [320,375,390,430,768,1280]) {
