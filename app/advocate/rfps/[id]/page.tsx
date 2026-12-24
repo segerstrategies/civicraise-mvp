@@ -1,5 +1,6 @@
 'use client';
 
+import { cents, beforeDeadline } from '@/lib/submissions.mjs';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +12,7 @@ function isUuid(value: string) {
 
 export default function Rfp() {
   const { id } = useParams<{ id: string }>();
+  const [submitted, setSubmitted] = useState(false);
   const [bid, setBid] = useState('');
   const [proposal, setProposal] = useState('');
   const [message, setMessage] = useState('');
@@ -38,7 +40,7 @@ export default function Rfp() {
         const selectRfp = () => supabase.from('rfps').select('*,campaigns(*)');
         const { data: bySlug, error: slugError } = await selectRfp().eq('slug', id).maybeSingle();
         if (slugError) {
-          setLoadError(slugError.message);
+          setLoadError('Unable to load this RFP. Please retry.');
           return;
         }
 
@@ -46,7 +48,7 @@ export default function Rfp() {
         if (!foundRfp && isUuid(id)) {
           const { data: byId, error: idError } = await selectRfp().eq('id', id).maybeSingle();
           if (idError) {
-            setLoadError(idError.message);
+            setLoadError('Unable to load this RFP. Please retry.');
             return;
           }
           foundRfp = byId;
@@ -75,7 +77,7 @@ export default function Rfp() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!rfp || submitting) return;
+    if (!rfp || submitting || submitted || !amountValid || !proposalValid || !acceptingBids) return;
 
     setSubmitting(true);
     setMessage('');
@@ -83,11 +85,11 @@ export default function Rfp() {
       const response = await fetch('/api/test-bid', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rfpId: rfp.id, amount: Number(bid), proposal: proposal.trim() }),
+        body: JSON.stringify({ rfpId: rfp.id, amount: bid, proposal: proposal.trim() }),
       });
       const result = await response.json().catch(() => ({}));
       setMessage(result.message || (response.ok ? 'Bid submitted.' : 'Bid could not be submitted.'));
-      if (response.ok) setProposal('');
+      if (response.ok) setSubmitted(true);
     } catch {
       setMessage('Unable to reach CivicRaise. Check your connection and try again.');
     } finally {
@@ -114,10 +116,10 @@ export default function Rfp() {
 
   const campaign = Array.isArray(rfp.campaigns) ? rfp.campaigns[0] : rfp.campaigns;
   const budgetCents = Number(rfp.budget_cents || 0);
-  const amount = Number(bid);
-  const amountValid = Number.isFinite(amount) && amount > 0 && amount * 100 <= budgetCents;
+  const amount = cents(bid);
+  const amountValid = amount !== null && amount <= budgetCents;
   const proposalValid = proposal.trim().length >= 20 && proposal.trim().length <= 5000;
-  const acceptingBids = rfp.status === 'OPEN' && campaign?.status === 'RFP_OPEN';
+  const acceptingBids = beforeDeadline(rfp.deadline) && rfp.status === 'OPEN' && campaign?.status === 'RFP_OPEN';
 
   return (
     <>
@@ -128,7 +130,10 @@ export default function Rfp() {
         <p>Provide the defined federal advocacy services described in the campaign milestones. Outcome guarantees are not part of the contract.</p>
         <p><strong>Budget:</strong> {(budgetCents / 100).toLocaleString(undefined, { style: 'currency', currency: 'USD' })}</p>
 
-        {!acceptingBids ? (
+        {rfp.deadline && <p><strong>Bid deadline:</strong> {Number.isFinite(Date.parse(rfp.deadline)) ? new Date(rfp.deadline).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' }) : 'Unavailable'}</p>}
+        {submitted ? (
+          <Link className="btn primary" href="/advocate/dashboard">Track your bid</Link>
+        ) : !acceptingBids ? (
           <p className="notice">This RFP is not accepting bids right now.</p>
         ) : !signedIn ? (
           <>
@@ -165,7 +170,8 @@ export default function Rfp() {
                 disabled={submitting}
               />
             </label>
-            <p className="muted">Proposal must be 20–5,000 characters. Your bid cannot exceed the RFP budget.</p>
+            <p className="muted">{proposal.trim().length.toLocaleString()} of 5,000 characters · Minimum 20. Your bid cannot exceed the RFP budget.</p>
+            {bid && !amountValid && <p role="alert">Enter at least $0.01, up to the budget, with at most two decimal places.</p>}
             <button className="btn primary" type="submit" disabled={submitting || !amountValid || !proposalValid}>
               {submitting ? 'Submitting bid…' : 'Submit test bid'}
             </button>

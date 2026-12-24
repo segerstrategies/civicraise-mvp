@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:congress": "node --test tests/congress.test.mjs",
-    "test:deadlines": "node --test tests/deadlines.test.mjs",
+    "test:deadlines": "node --test tests/deadlines.test.mjs tests/submissions.test.mjs",
     "test:demo-proposals": "node --test tests/demo-proposals.test.mjs",
     "test:db": "bash scripts/test-db.sh"
   },

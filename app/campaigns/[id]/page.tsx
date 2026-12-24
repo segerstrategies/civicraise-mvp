@@ -1,5 +1,6 @@
 'use client';
 
+import { pledgeCents } from '@/lib/submissions.mjs';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -49,7 +50,7 @@ export default function Campaign() {
           .maybeSingle();
 
         if (slugError) {
-          setLoadError(slugError.message);
+          setLoadError('Unable to load this campaign. Please retry.');
           return;
         }
 
@@ -62,7 +63,7 @@ export default function Campaign() {
             .maybeSingle();
 
           if (idError) {
-            setLoadError(idError.message);
+            setLoadError('Unable to load this campaign. Please retry.');
             return;
           }
           foundCampaign = byId;
@@ -98,7 +99,7 @@ export default function Campaign() {
   }, [id]);
 
   async function pledge() {
-    if (!campaign || submitting) return;
+    if (!campaign || submitting || total === null) return;
 
     setSubmitting(true);
     setMessage('');
@@ -106,7 +107,7 @@ export default function Campaign() {
       const response = await fetch('/api/test-pledge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ campaignId: campaign.id, amount: Number(selectedAmount) }),
+        body: JSON.stringify({ campaignId: campaign.id, amount: rawAmount }),
       });
       const result = await response.json().catch(() => ({}));
 
@@ -144,7 +145,9 @@ export default function Campaign() {
   const milestones = [...(campaign.campaign_milestones || [])]
     .sort((left: any, right: any) => left.sequence - right.sequence);
   const acceptingPledges = ['PUBLISHED', 'FUNDING'].includes(campaign.status);
-  const selectedAmount = Number(customAmount || amount);
+  const rawAmount = amount === 'custom' ? customAmount : amount;
+  const total = pledgeCents(rawAmount);
+  const selectedAmount = (total ?? 0) / 100;
   const remaining = Math.max(0, goal - raised);
   const campaignKey = String(campaign.id || campaign.slug);
 
@@ -244,17 +247,21 @@ export default function Campaign() {
               {(customAmount || amount === 'custom') && (
                 <label>
                   Custom amount (USD)
-                  <input type="number" min="0.01" max="10000" step="0.01" inputMode="decimal" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} disabled={submitting} placeholder="Enter an amount" />
+                  <input type="number" min="0.99" aria-describedby="pledge-help" aria-invalid={!!customAmount && total === null} max="10000" step="0.01" inputMode="decimal" value={customAmount} onChange={(event) => setCustomAmount(event.target.value)} disabled={submitting} placeholder="Enter an amount" />
                 </label>
               )}
-              <p className="muted">Your {formatMoney(selectedAmount || 0)} pledge would add {goal ? (selectedAmount / (goal / 100) * 100).toFixed(2) : '0.00'} percentage points toward this campaign goal. Demo only; no real payment is processed.</p>
+              <p className="muted" id="pledge-help" role="status">
+                {total === null ? 'Enter $0.99 to $10,000 with up to two decimal places.' :
+                  <>Your {formatMoney(selectedAmount)} pledge would add {goal ? (total / goal * 100).toFixed(2) : '0.00'} percentage points toward this goal.</>}
+                {' '}Demo only. No real payment is processed.
+              </p>
               <button
                 className="btn primary"
                 onClick={pledge}
                 style={{ marginTop: 12 }}
-                disabled={submitting || !Number.isFinite(selectedAmount) || selectedAmount <= 0}
+                disabled={submitting || total === null}
               >
-                {submitting ? 'Recording pledge…' : 'Pledge ' + formatMoney(selectedAmount)}
+                {submitting ? 'Recording pledge…' : total === null ? 'Enter a valid amount' : 'Test pledge ' + formatMoney(selectedAmount)}
               </button>
             </>
           ) : (

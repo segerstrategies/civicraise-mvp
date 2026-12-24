@@ -1,14 +1,14 @@
+import { cents, beforeDeadline } from '@/lib/submissions.mjs';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase-server';
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
-  const amount = Number(body.amount);
-  const amountCents = Math.round(amount * 100);
+  const body = (await req.json().catch(() => null)) ?? {};
+  const amountCents = cents(body.amount);
   const rfpId = typeof body.rfpId === 'string' ? body.rfpId : '';
   const proposal = typeof body.proposal === 'string' ? body.proposal.trim() : '';
 
-  if (!rfpId || !Number.isFinite(amount) || !Number.isSafeInteger(amountCents) || amountCents <= 0) {
+  if (!rfpId || amountCents === null) {
     return NextResponse.json({ message: 'Enter a valid bid amount.' }, { status: 400 });
   }
   if (proposal.length < 20 || proposal.length > 5000) {
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 
   const { data: rfp, error: rfpError } = await supabase
     .from('rfps')
-    .select('id,budget_cents,status,campaigns(status)')
+    .select('id,budget_cents,deadline,status,campaigns(status)')
     .eq('id', rfpId)
     .maybeSingle();
 
@@ -48,6 +48,9 @@ export async function POST(req: Request) {
   if (rfp.status !== 'OPEN' || campaign?.status !== 'RFP_OPEN') {
     return NextResponse.json({ message: 'This RFP is not accepting bids.' }, { status: 409 });
   }
+  if (!beforeDeadline(rfp.deadline)) {
+    return NextResponse.json({ message: 'The bid deadline has passed or is unavailable.' }, { status: 409 });
+  }
   if (amountCents > Number(rfp.budget_cents || 0)) {
     return NextResponse.json({ message: 'Bid cannot exceed the RFP budget.' }, { status: 400 });
   }
@@ -61,7 +64,7 @@ export async function POST(req: Request) {
     }, { onConflict: 'id', ignoreDuplicates: true });
 
   if (profileError) {
-    return NextResponse.json({ message: profileError.message }, { status: 400 });
+    return NextResponse.json({ message: 'Could not prepare your advocate profile.' }, { status: 400 });
   }
 
   const { error } = await supabase.from('bids').insert({
@@ -75,7 +78,7 @@ export async function POST(req: Request) {
     if (error.code === '23505') {
       return NextResponse.json({ message: 'You have already submitted a bid for this RFP.' }, { status: 409 });
     }
-    return NextResponse.json({ message: error.message }, { status: 400 });
+    return NextResponse.json({ message: 'Could not record your bid. Check your profile and RFP status.' }, { status: 400 });
   }
 
   return NextResponse.json({ message: 'Test bid submitted.' });
