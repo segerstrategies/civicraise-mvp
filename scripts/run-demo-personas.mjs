@@ -3,6 +3,7 @@
 // This script does not send messages or use the Vercel page-view tracker.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
+import { beforeDeadline } from '../lib/submissions.mjs';
 import { demoProposalCandidate } from '../lib/demo-proposals.mjs';
 
 if (process.argv[2] !== '--run' || !process.argv[3]) throw new Error('Usage: node scripts/run-demo-personas.mjs --run /absolute/private/credentials.json');
@@ -81,11 +82,11 @@ for (const [index, credential] of creds.entries()) {
       }
     }
     if (index === 9) {
-      const { data: rfp, error } = await sb.from('rfps').select('id,budget_cents,status,campaigns!inner(status)').eq('slug', 'demo-simulation-advocacy-rfp').maybeSingle();
+      const { data: rfp, error } = await sb.from('rfps').select('id,budget_cents,status,deadline,campaigns!inner(status)').eq('slug', 'demo-simulation-advocacy-rfp').maybeSingle();
       if (error || !rfp || rfp.status !== 'OPEN') throw new Error('Labeled demo RFP is not open.');
       const existing = await sb.from('bids').select('id').eq('rfp_id', rfp.id).eq('advocate_id', auth.user.id).maybeSingle();
       if (existing.error) throw existing.error;
-      if (!existing.data) {
+      if (!existing.data && beforeDeadline(rfp.deadline)) {
         const bid = await sb.from('bids').insert({ rfp_id: rfp.id, advocate_id: auth.user.id, amount_cents: 8000, proposal: 'Fictional demo proposal: research the issue, prepare a briefing, and outline congressional outreach for review.' });
         if (bid.error) throw bid.error;
         record({ persona: index + 1, action: 'demo_bid', amount_cents: 8000 });
