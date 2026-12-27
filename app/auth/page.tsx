@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import './login.css';
 import { createClient } from '@/lib/supabase-browser';
@@ -153,7 +154,7 @@ export default function Auth() {
               </div>
               {!signingIn && <span className="form-help">Use a unique password with at least 12 characters.</span>}
             </label>}
-            {!signingIn && !recovery && <label style={{display:'flex',alignItems:'flex-start',gap:10,fontWeight:400}}><input type="checkbox" required style={{width:18,height:18,margin:0}} /> <span>I understand CivicRaise is a test-money demo. No real payments or advocacy commitments are made.</span></label>}
+            {!signingIn && !recovery && <label style={{display:'flex',alignItems:'flex-start',gap:10,fontWeight:400}}><input type="checkbox" required style={{width:18,height:18,margin:0}} /> <span>I understand CivicRaise is a test-money demo. No real payments or advocacy commitments are made. Read the <Link href="/auth/demo-notice" target="_blank" rel="noopener noreferrer">demo and data-use notice</Link> before registering.</span></label>}
             <button className="btn primary login-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Working…' : recovery === 'reset' ? 'Send reset link' : recovery === 'resend' ? 'Send confirmation email' : signingIn ? 'Sign in to CivicRaise' : 'Create account'}</button>
             {message && <p className="login-status" role="status" aria-live="polite">{message}</p>}
           </form>
@@ -162,7 +163,7 @@ export default function Auth() {
             <button className="link-button" type="button" disabled={isSubmitting} onClick={() => { setRecovery('resend'); setMessage(''); }}>Resend confirmation</button>
           </div>
           <p className="login-footnote">{signingIn ? 'New to CivicRaise?' : 'Already registered?'} <button type="button" className="link-button" onClick={toggleMode} disabled={isSubmitting}>{signingIn ? 'Create an account' : 'Sign in'}</button></p>
-          <p className="login-test-note">No real payments are processed in this demo.</p>
+          <p className="login-test-note">No real payments are processed in this demo. <Link href="/auth/demo-notice">Demo and data-use notice</Link></p>
         </div>
       </section>
     </div>
