@@ -228,6 +228,7 @@ try {
       assert.equal(response.status(), 303, path);
       assert.equal(new URL(response.headers().location, BASE).pathname, '/auth');
     }
+    assert.equal((await guest.request.get(BASE+'/api/cron/demo-personas',{maxRedirects:0})).status(),401,'Cron endpoint denied without secret');
     await deny(guest, '/api/test-pledge', {}, 401);
     await deny(guest, '/api/admin/select-bid', {}, 401);
     await guest.context().close();
