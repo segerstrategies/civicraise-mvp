@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
-  const publicRoute = path === '/auth' || path === '/auth/callback' || path === '/api/health'
+  const publicRoute = path === '/auth' || path === '/auth/callback' || path === '/api/health' || path === '/api/cron/demo-personas'
   let response = NextResponse.next({ request })
   if (publicRoute) return response
 

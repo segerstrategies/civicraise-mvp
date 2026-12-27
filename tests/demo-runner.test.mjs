@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {validateDemoConfig} from '../lib/demo-runner.mjs';
+const creds=Array.from({length:10},(_,i)=>({email:`demo-civicraise-${String(i+1).padStart(2,'0')}@civicraise-test.invalid`,password:'fictional-test-only'}));
+const good={url:'https://ydnznicjouoknfgxziws.supabase.co',key:'test',expectedRef:'ydnznicjouoknfgxziws',creds};
+test('only exactly ten ordered fictional accounts and a confirmed project',()=>{assert.doesNotThrow(()=>validateDemoConfig(good));for(const bad of [{...good,creds:creds.slice(1)},{...good,creds:[creds[0],...creds.slice(0,9)]},{...good,creds:[{email:'real@example.com',password:'fictional-test-only'},...creds.slice(1)]},{...good,url:'https://wrong.supabase.co'},{...good,url:'http://ydnznicjouoknfgxziws.supabase.co'}])assert.throws(()=>validateDemoConfig(bad));});
