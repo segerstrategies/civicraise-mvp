@@ -16,3 +16,16 @@ The demo requests account email and password through its authentication provider
 - Document the non-payment environment and obtain required compliance review before any real-money functionality.
 
 Reference: FTC Protecting Personal Information: https://www.ftc.gov/business-guidance/resources/protecting-personal-information-guide-business
+
+## Counsel decision record (required before public launch)
+| Area | Decision or evidence required | Status |
+|---|---|---|
+| Operator and support | Confirm contracting entity, mailing address, support and privacy contacts, jurisdictions and age eligibility | Pending owner |
+| Terms | Review marketplace role, advocate verification and independent contractor relationships, user content rights, moderation, suspension, warranty limitations, dispute process and governing law | Pending counsel |
+| Advocacy | Identify who is the client and who performs lobbying; scope federal/state registration, reporting, gifts/ethics, political contribution and foreign-agent/foreign-funding rules as applicable | Pending counsel |
+| Privacy and sensitive data | Identify personal data and political/issue preferences, purposes, access and disclosure, California and other applicable state rights, children/age, cross-border processing and vendor agreements | Pending counsel and owner |
+| Data lifecycle | Approve retention periods, backup expiry, individual rights verification, deletion and legal/audit holds; establish support workflow | Pending owner and counsel |
+| Financial | Validate custody, provider, refunds, fees, disputes, accounting, tax and reconciliation before processing real funds | Pending counsel, provider and accounting |
+| Publication | Publish approved version, effective date and links before registration; capture explicit versioned acknowledgment with a server timestamp and enforce according to counsel-approved release requirements | Pending approval; demo notice only |
+ 
+Working draft is intentionally not presented as finalized legal terms, and no public policy acceptance is implied by the existing test-money acknowledgment. See [launch operations](launch-readiness-operations.md) for incident response, backup, email and security release gates.
