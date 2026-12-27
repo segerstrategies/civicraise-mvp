@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
-  const publicRoute = path === '/auth' || path === '/auth/callback' || path === '/api/health' || path === '/api/cron/demo-personas'
+  const publicRoute = path === '/auth' || path === '/auth/callback' || path === '/auth/demo-notice' || path === '/api/health' || path === '/api/cron/demo-personas'
   let response = NextResponse.next({ request })
-  if (publicRoute) return response
+  if (publicRoute) return withSecurityHeaders(response)
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -45,7 +45,7 @@ export async function middleware(request: NextRequest) {
       : NextResponse.redirect(destination, 303)
     response.cookies.getAll().forEach(cookie => denied.cookies.set(cookie))
     denied.headers.set('Cache-Control', 'private, no-store')
-    return denied
+    return withSecurityHeaders(denied)
   }
 
   if (needsMfa) {
@@ -58,9 +58,17 @@ export async function middleware(request: NextRequest) {
       : NextResponse.redirect(destination,303)
     response.cookies.getAll().forEach(cookie=>denied.cookies.set(cookie))
     denied.headers.set('Cache-Control','private, no-store')
-    return denied
+    return withSecurityHeaders(denied)
   }
   response.headers.set('Cache-Control', 'private, no-store')
+  return withSecurityHeaders(response)
+}
+
+// Apply headers to protected and public responses, including auth redirects.
+function withSecurityHeaders(response: NextResponse) {
+  response.headers.set('X-Content-Type-Options', 'nosniff')
+  response.headers.set('X-Frame-Options', 'DENY')
+  response.headers.set('Referrer-Policy', 'no-referrer')
   return response
 }
 
