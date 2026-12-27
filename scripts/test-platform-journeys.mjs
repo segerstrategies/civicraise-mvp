@@ -72,11 +72,12 @@ async function step(id, role, action, needs, exercise) {
   return record.result === 'PASS';
 }
 function writeReport() {
+  const expected={ Citizen: ['registration','citizen-login','stance','propose','pledge','dispute','vote'], Advocate:['advocate-login','bid','deliver'], Admin:['admin-login','approve','open-rfp','award','cure','resolved','ratify'], Security:['setup','guest','outsider-login','nonbacker','mfa'], Auditor:['audit-pledge','audit'] };
   const roleResults = ROLES.map(role => {
     const checks = results.filter(r => r.role === role);
     const result = checks.some(c => c.result === 'FAIL') ? 'FAIL'
-      : !checks.length || checks.some(c => c.result !== 'PASS') ? 'BLOCKED' : 'PASS';
-    return { role, result, passed: checks.filter(c => c.result === 'PASS').length, total: checks.length };
+      : checks.length !== expected[role].length || checks.some(c => c.result !== 'PASS') ? 'BLOCKED' : 'PASS';
+    return { role, result, passed: checks.filter(c => c.result === 'PASS').length, total: expected[role].length };
   });
   const lines = [
     '## CivicRaise authenticated full-platform QA — isolated test money only', '',
@@ -118,7 +119,10 @@ async function visit(name, path, ready) {
   const page = pages[name];
   const response = await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   assert(response?.ok(), 'Navigation failed: ' + path + ' HTTP ' + response?.status());
-  await ready(page).waitFor({ state: 'visible' });
+  try { await ready(page).waitFor({ state: 'visible' }); } catch (err) {
+    const alerts=await page.getByRole('alert').allTextContents().catch(()=>[]);
+    throw new Error(clean(err.message)+' | Visible alerts: '+clean(alerts.join('; ')||'none'));
+  }
   assert.equal(new URL(page.url()).pathname, path.split('?')[0], 'Unexpected page redirect');
   const metrics = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
   if (metrics.document > metrics.viewport + 1) {
@@ -344,6 +348,16 @@ try {
     }
     return 'Two synthetic advocates updated profile and registration descriptions; pending verification preserved.';
   });
+  await step('audit-pledge','Auditor','Independently reconcile campaign funding and pledge ledger immediately', ['pledge'], async () => {
+    const c=await row('campaigns','id',campaign.id);
+    const ledger=await rows('ledger_entries','campaign_id',campaign.id);
+    const credit=ledger.filter(x=>x.entry_type==='TEST_PLEDGE');
+    assert.equal(credit.length,1);
+    assert.equal(credit[0].reference_id,pledge.id);
+    assert.equal(Number(credit[0].amount_cents),Number(c.raised_cents));
+    assert.equal(pledge.provider,'mock');
+    return 'Observed one $100 mock pledge, one matching linked ledger entry, and $100 raised.';
+  });
   await step('open-rfp','Admin','Open funded RFP and verify both advocates', ['approve','pledge','admin-login','advocate-login'], async () => {
     const p=await adminCampaign();
     for (const name of ['Advocate','Competitor']) {
@@ -416,7 +430,26 @@ try {
     assert.equal((await row('campaigns','id',campaign.id)).status,'BACKER_REVIEW');
     return 'Admin resolved the test dispute as CURED; backer review reopened.';
   });
-  await step('vote','Citizen','Cast and revise dollar-weighted ballot', ['cure','pledge'], async () => {
+  // A broken dispute UI must not suppress downstream API or financial coverage.
+  // The fallback uses the same admin's authenticated browser request and the
+  // existing public route; the original UI failure stays FAIL in the journal.
+  await step('resolved','Admin','Verify dispute resolved; use authenticated API only if the UI failed', ['dispute','admin-login'], async () => {
+    if (results.find(x=>x.id==='cure')?.result==='PASS') {
+      return 'Dispute resolved through UI; API fallback not necessary.';
+    }
+    const diagnostic=await service.from('disputes').select('*,profiles(full_name),deliverables(id,description)').eq('id',dispute.id);
+    if (diagnostic.error) note('Admin','/admin/disputes','Observed PostgREST query error '+diagnostic.error.code+': '+diagnostic.error.message);
+    const before=await row('disputes','id',dispute.id);
+    if(before.status==='OPEN'){
+      const response=await pages.Admin.request.post(BASE+'/api/admin/dispute',{data:{disputeId:dispute.id,resolution:'CURED'}});
+      const payload=await response.json().catch(()=>({}));
+      assert.equal(response.status(),200,'Authenticated fallback HTTP '+response.status()+': '+clean(payload.message));
+    }
+    assert.equal((await row('disputes','id',dispute.id)).status,'CURED');
+    assert.equal((await row('campaigns','id',campaign.id)).status,'BACKER_REVIEW');
+    return before.status==='OPEN' ? 'Authenticated admin API resolved fixture dispute after UI failure; backer review restored. UI defect remains FAIL.' : 'Fixture dispute already resolved despite failed UI assertion; backer review confirmed. UI failure remains FAIL.';
+  });
+  await step('vote','Citizen','Cast and revise dollar-weighted ballot', ['resolved','pledge'], async () => {
     const p=await visit('Citizen','/ratification',q=>q.getByRole('heading',{name:title,exact:true}));
     const section=p.locator('section').filter({has:p.getByRole('heading',{name:title,exact:true})});
     await clickPost(p,section.getByRole('button',{name:'Reject / challenge',exact:true}),'/api/ratification/vote');
