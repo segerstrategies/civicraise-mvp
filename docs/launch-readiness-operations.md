@@ -1,11 +1,10 @@
 # CivicRaise release gates and operating runbook — 2026-12-27
 
-This is an internal engineering and owner-review record, not an independent security certification or legal opinion. Human beta recruitment is owned by Bill; do not enroll or contact people automatically. No commercial payments or real advocacy commitments are authorized.
+This is a generic engineering and owner-review checklist, not an independent security certification or legal opinion. Human beta recruitment is owned by Bill; do not enroll or contact people automatically. No commercial payments or real advocacy commitments are authorized.
 
 ## Status and evidence
 - Main baseline: 763a4ba2ca69f8d45fc4b198804a6a8943a78ae1; CI run 52180194209 passed 34/34 synthetic journeys across citizen, advocate, admin, security and auditor. Those results use a disposable local stack.
-- Production Supabase project is ACTIVE_HEALTHY in Canada Central. Security advisor found zero ERROR findings and one WARN: leaked-password protection is disabled. Health advisor had no findings. Performance advisors returned 21 RLS initplan warnings, 67 multiple-permissive-policy warnings and 24 unused-index notices; these are scale review items, not proof of an access-control failure.
-- Supabase organization plan is Free. Leaked-password screening and provider-managed daily backups require Pro or above. No purchase or plan change is authorized. Do not store unencrypted production exports in GitHub, public artifacts or chat.
+- Hosted database security, plan eligibility, backup status and privileged MFA enrollment must be verified by the owner in a restricted release record. Do not include individual accounts, detailed hosted configuration, credentials or actual findings in this public repository. Do not store unencrypted production exports in GitHub, public artifacts or chat.
 - Automated mobile viewport tests are not evidence of physical iOS/Android testing. Local account creation/recovery UI is not proof of actual email delivery.
 - Existing legal draft is unapproved; the public demo notice is a factual operational disclosure only, not finalized legal terms.
 - CI authenticates with five fixture roles, verifies RLS/negative access tests and MFA enrollment/challenge; it is not a third-party penetration test.
@@ -22,7 +21,7 @@ This is an internal engineering and owner-review record, not an independent secu
 - Owner selects either managed daily backups (paid) or encrypted off-site exports managed by an approved operator. Set a proposed 24-hour recovery point objective and 8-hour recovery time objective, subject to owner approval and restore measurements.
 - For the Free plan, use supported Supabase CLI db dump procedures with a verified production project reference, securely held credentials, encrypted destination and access logs. Include app schema/data and explicitly plan Auth and Storage recovery; database backups do not contain Storage file bytes. Do not copy genuine accounts to shared staging. Prefer a restricted restore environment and synthetic restore drills.
 - Daily verify backup completion and timestamp; monthly test restoration into an isolated environment using approved access and scrub personal data where possible. Document restore duration, checksums, row counts and application smoke checks. Never restore over production as a drill.
-- Current backup completion and a usable restore are NOT verified. Treat backup/restore as blocking public release.
+- Record actual backup completion and successful restore evidence privately. Treat unverified backup/restore as blocking public release.
 
 ## Incident response / monitoring
 - Daily QA and read-only production smoke: review execution and report unavailable evidence as blocked. Alert owner on failing health, wrong money mode, unauthenticated access, cron failure, or critical access-control findings. Provider logs: minimize personal information, avoid logging credentials or token-bearing URLs.
