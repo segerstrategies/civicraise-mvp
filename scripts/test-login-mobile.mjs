@@ -7,10 +7,16 @@ for (let i = 0; i < 30; i++) {
   if(i===29)throw new Error('App did not start');
   await new Promise(resolve=>setTimeout(resolve,1000));
 }
+// The demo notice must be available before account creation; it must not expose private data.
+const notice = await fetch(base + '/auth/demo-notice', { redirect: 'manual' });
+assert.equal(notice.status, 200);
+assert.match(await notice.text(), /Test money only/);
+for (const [key, value] of [['x-content-type-options','nosniff'],['x-frame-options','DENY'],['referrer-policy','no-referrer']]) assert.equal(notice.headers.get(key), value);
 // Exercise protected pages and API routes without a session or external credentials.
 for (const path of ['/dashboard','/admin','/advocate/dashboard','/campaigns','/ratification']) {
   const response = await fetch(base + path, { redirect: 'manual' });
   assert.equal(response.status, 303, path);
+  assert.equal(response.headers.get('x-frame-options'), 'DENY');
   const target = new URL(response.headers.get('location'), base);
   assert.equal(target.pathname, '/auth');
   assert.equal(target.searchParams.get('next'), path);
@@ -39,6 +45,7 @@ try {
   await checkLayout();
   await page.getByRole('button',{name:'Create account',exact:true}).first().click();
   await page.getByRole('heading',{name:'Create your account'}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'demo and data-use notice',exact:true}).first().getAttribute('href'), '/auth/demo-notice');
   await page.getByRole('checkbox',{name:/I understand/}).check();await checkLayout();
   await page.getByRole('button',{name:'Forgot password?'}).click();
   await page.getByRole('heading',{name:'Reset your password'}).waitFor();

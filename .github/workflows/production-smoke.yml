@@ -1,0 +1,20 @@
+name: CivicRaise production smoke
+on:
+  schedule:
+    - cron: '47 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify public production endpoints without sign-in or mutations
+        run: node scripts/check-production.mjs

@@ -48,7 +48,7 @@ The production payments/custody architecture remains subject to legal, banking, 
 
 ## Local setup
 
-1. Install Node.js 20+.
+1. Install Node.js 24.
 2. Run `npm install`.
 3. Copy `.env.example` to `.env.local`.
 4. Set:
@@ -107,6 +107,10 @@ After deployment:
 `/api/health`
 
 should return a JSON response showing `database: connected` and `environment: test-money-only`.
+
+## Launch readiness
+
+See [launch release gates and operations runbook](docs/launch-readiness-operations.md) and [draft terms/privacy counsel review](docs/demo-terms-privacy-review.md). The public demo/data-use notice is available at `/auth/demo-notice`; it is not finalized legal terms. The production smoke workflow performs read-only daily checks; the authenticated QA suite remains isolated.
 
 ## Production checklist before real money
 
