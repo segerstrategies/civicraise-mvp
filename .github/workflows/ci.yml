@@ -58,3 +58,80 @@ jobs:
         run: |
           npm run start -- --hostname 127.0.0.1 > /tmp/civicraise-login-server.log 2>&1 &
           node scripts/test-login-mobile.mjs
+
+  authenticated-journeys:
+    name: Authenticated full-platform QA (disposable local stack)
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CIVICRAISE_LOCAL_QA: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '2.84.2'
+      - name: Start fresh local Supabase with real Auth and RLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase init
+          supabase start
+          supabase status -o env > "$RUNNER_TEMP/civicraise-local.env"
+          chmod 600 "$RUNNER_TEMP/civicraise-local.env"
+          source "$RUNNER_TEMP/civicraise-local.env"
+          test "$API_URL" = 'http://127.0.0.1:54321'
+          test -n "${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          test -n "${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          echo "::add-mask::${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          echo "::add-mask::${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          {
+            printf 'NEXT_PUBLIC_SUPABASE_URL=%s\n' "$API_URL"
+            printf 'NEXT_PUBLIC_SUPABASE_ANON_KEY=%s\n' "${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+            printf 'CIVICRAISE_LOCAL_QA_SERVICE_KEY=%s\n' "${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          } >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/civicraise-local.env"
+      - name: Install pinned Chromium runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Build and start isolated application
+        run: |
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/civicraise-journeys-server.log" 2>&1 &
+          for attempt in {1..45}; do
+            if curl --fail --silent http://127.0.0.1:3000/api/health > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::Local application health never became ready."
+          exit 1
+      - name: Exercise authenticated five-role journeys and record observations
+        run: node scripts/test-platform-journeys.mjs
+      - name: Explicitly report setup failures
+        if: always()
+        run: |
+          if [ ! -f qa-results/journeys.json ]; then
+            mkdir -p qa-results
+            printf '%s\n' '## Authenticated full-platform QA: BLOCKED' '' 'No completed journey report was generated. Inspect preceding setup/build/test steps; do not infer a pass.' '' '| Tester | Result |' '|---|---|' '| Citizen | BLOCKED |' '| Advocate | BLOCKED |' '| Admin | BLOCKED |' '| Security | BLOCKED |' '| Auditor | BLOCKED |' > qa-results/journeys.md
+            cat qa-results/journeys.md | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload synthetic action journal and QA notes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: civicraise-authenticated-journeys
+          path: qa-results/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Destroy disposable Supabase local stack
+        if: always()
+        run: supabase stop --no-backup
