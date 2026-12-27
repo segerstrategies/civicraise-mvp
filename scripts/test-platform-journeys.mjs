@@ -23,6 +23,10 @@ const work = 'Fictional QA deliverable: researched the scenario and prepared a r
 const reason = 'Fictional QA dispute: please clarify the source of the briefing evidence.';
 const results = [];
 const observations = [];
+const pageMetrics = [];
+const secondTitle = 'QA — Competing marketplace campaign';
+const secondReason = 'Fictional QA dispute: the second briefing needs a revised scope.';
+let secondCampaign, secondRfp, secondContract, secondDeliverable, secondDispute;
 let browser;
 const users = {};
 const pages = {};
@@ -72,7 +76,7 @@ async function step(id, role, action, needs, exercise) {
   return record.result === 'PASS';
 }
 function writeReport() {
-  const expected={ Citizen: ['registration','citizen-login','stance','propose','pledge','dispute','vote'], Advocate:['advocate-login','bid','deliver'], Admin:['admin-login','approve','open-rfp','award','cure','resolved','ratify'], Security:['setup','guest','outsider-login','nonbacker','mfa'], Auditor:['audit-pledge','audit'] };
+  const expected={ Citizen: ['registration','citizen-login','stance','propose','pledge','second-propose','second-pledge','second-dispute','dispute','vote'], Advocate:['advocate-login','bid','second-bid','second-deliver','deliver'], Admin:['admin-login','approve','open-rfp','second-publish','second-open','second-award','award','cure','second-uphold','resolved','ratify'], Security:['setup','guest','outsider-login','nonbacker','mfa'], Auditor:['audit-pledge','marketplace-audit','audit'] };
   const roleResults = ROLES.map(role => {
     const checks = results.filter(r => r.role === role);
     const result = checks.some(c => c.result === 'FAIL') ? 'FAIL'
@@ -90,12 +94,16 @@ function writeReport() {
     '', '### Observed UX and runtime notes', '',
     ...(observations.length ? observations.map(n => '- ' + n.role + ' (' + clean(n.route) + '): ' + n.message)
       : ['- No additional layout/runtime observations captured; not a subjective UX review.']),
+    '', '### Navigation and usability measurements', '',
+    '| Role | Route | Width | Ready time | Small controls (<24px) | Unlabeled controls |', '|---|---|---:|---:|---:|---:|',
+    ...pageMetrics.map(m => '| ' + [m.role, clean(m.path), m.width, m.readyMs+' ms', m.smallControls, m.unlabeled].join(' | ') + ' |'),
+    '', 'Recommendations: reproduce overflow at the recorded width; enlarge undersized touch controls; label unnamed controls; investigate pages taking over 3 seconds to become ready. Measurements are automated heuristics, not a human usability or accessibility certification.',
     '', 'All mutations are against disposable local records. The auditor independently reads the fixture data; there is no app-level auditor or security-admin role. No production data, money, messages or deployment changes.',
     'Actual external email delivery, physical devices and unimplemented features are not certified by this report.', ''
   ];
   const markdown = lines.join('\n');
   writeFileSync(root + '/journeys.md', markdown);
-  writeFileSync(root + '/journeys.json', JSON.stringify({ stamp, commit: process.env.GITHUB_SHA || null, roleResults, results, observations }, null, 2));
+  writeFileSync(root + '/journeys.json', JSON.stringify({ stamp, commit: process.env.GITHUB_SHA || null, roleResults, results, observations, pageMetrics }, null, 2));
   console.log(markdown);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
   if (roleResults.some(r => r.result !== 'PASS') || observations.some(n => n.message.startsWith('Runtime error:'))) process.exitCode = 1;
@@ -116,6 +124,7 @@ async function newPage(name, width) {
   return page;
 }
 async function visit(name, path, ready) {
+  const started = Date.now();
   const page = pages[name];
   const response = await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   assert(response?.ok(), 'Navigation failed: ' + path + ' HTTP ' + response?.status());
@@ -124,7 +133,20 @@ async function visit(name, path, ready) {
     throw new Error(clean(err.message)+' | Visible alerts: '+clean(alerts.join('; ')||'none'));
   }
   assert.equal(new URL(page.url()).pathname, path.split('?')[0], 'Unexpected page redirect');
-  const metrics = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth }));
+  const metrics = await page.evaluate(() => {
+    const visible = [...document.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button]')].filter(el => {
+      const r=el.getBoundingClientRect(); return r.width>0 && r.height>0 && getComputedStyle(el).visibility!=='hidden';
+    });
+    const unlabeled=visible.filter(el => !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !el.getAttribute('title') && !el.textContent?.trim() && !el.labels?.length && !el.value && !el.querySelector('img[alt]'));
+    const small=visible.filter(el=>{const r=el.getBoundingClientRect();return r.width<24 || r.height<24;});
+    return { viewport:innerWidth, document:document.documentElement.scrollWidth, smallControls:small.length, unlabeled:unlabeled.length };
+  });
+  const role = name==='Competitor'?'Advocate':name==='Outsider'?'Security':name;
+  const readyMs=Date.now()-started;
+  pageMetrics.push({role,path,width:metrics.viewport,readyMs,smallControls:metrics.smallControls,unlabeled:metrics.unlabeled});
+  if(metrics.viewport<768 && metrics.smallControls) note(role,path,'Usability heuristic: '+metrics.smallControls+' visible controls below 24px at '+metrics.viewport+'px; review touch target size.');
+  if(metrics.unlabeled) note(role,path,'Accessibility heuristic: '+metrics.unlabeled+' visible controls may lack accessible names; verify labels.');
+  if(readyMs>3000) note(role,path,'Navigation readiness took '+readyMs+'ms in CI; investigate if repeated.');
   if (metrics.document > metrics.viewport + 1) {
     note(name, path, 'Horizontal overflow: ' + metrics.document + 'px on ' + metrics.viewport + 'px viewport.');
   }
@@ -153,10 +175,10 @@ async function deny(page, pathname, payload, expected) {
   const response = await page.request.post(BASE + pathname, { data: payload, maxRedirects: 0 });
   assert.equal(response.status(), expected, pathname + ' should be denied, received ' + response.status());
 }
-async function adminCampaign() {
+async function adminCampaign(target=campaign) {
   const p = await visit('Admin', '/admin', heading('Operations console'));
-  await p.locator('#campaign-select').selectOption(campaign.id);
-  await p.getByRole('heading', { name: title, exact: true }).waitFor();
+  await p.locator('#campaign-select').selectOption(target.id);
+  await p.getByRole('heading', { name: target.title, exact: true }).waitFor();
   return p;
 }
 function totp(secret) {
@@ -385,6 +407,98 @@ try {
     assert.equal(Number(firstBid.amount_cents),9000);
     return 'Two competing test bids ($90 and $95); dashboard shows submitted work.';
   });
+
+  // A second real UI workflow runs while the first campaign is accepting bids.
+  await step('second-propose','Citizen','Propose a second competing campaign', ['open-rfp'], async () => {
+    const p=await visit('Citizen','/campaigns/propose',q=>q.getByLabel('Campaign title'));
+    await p.getByLabel('Campaign title').fill(secondTitle);
+    await p.getByLabel('Public objective').fill('Fictional second QA campaign to exercise independent competing RFPs.');
+    await p.getByLabel(/Proposed fundraising target/).fill('100');
+    await p.getByRole('checkbox').first().check();
+    await p.getByRole('button',{name:'Submit proposal'}).click();
+    await p.getByText(secondTitle,{exact:true}).waitFor();
+    const prop=await row('campaign_proposals','title',secondTitle);
+    assert.equal(prop.status,'SUBMITTED');
+    return 'Second fictional proposal submitted while the first campaign is RFP_OPEN.';
+  });
+  await step('second-publish','Admin','Publish second campaign with its own RFP and milestone', ['second-propose','admin-login'], async () => {
+    const p=await visit('Admin','/admin',heading('Campaign proposals'));
+    await p.locator('article').filter({has:p.getByRole('heading',{name:secondTitle,exact:true})}).getByRole('button',{name:'Approve and create draft'}).click();
+    await p.locator('#campaign-select').locator('option').filter({hasText:secondTitle}).waitFor({state:'attached'});
+    secondCampaign=await row('campaigns','title',secondTitle);
+    await p.locator('#campaign-select').selectOption(secondCampaign.id);
+    await p.getByRole('heading',{name:secondTitle,exact:true}).waitFor();
+    await p.getByLabel('RFP title').fill('QA — Competing advocacy RFP');
+    await p.getByLabel('RFP budget in dollars').fill('100');
+    await p.getByRole('button',{name:'Save RFP',exact:true}).click();
+    await p.getByText('RFP saved:',{exact:false}).waitFor();
+    await p.getByLabel('Milestone name').fill('QA competing briefing');
+    await p.getByLabel('Milestone amount in dollars').fill('100');
+    await p.getByRole('button',{name:'Add milestone',exact:true}).click();
+    await p.getByRole('button',{name:'Send for review'}).waitFor();
+    await clickPost(p,p.getByRole('button',{name:'Send for review'}),'/api/admin/advance');
+    await clickPost(p,p.getByRole('button',{name:'Publish campaign'}),'/api/admin/advance');
+    secondRfp=await row('rfps','campaign_id',secondCampaign.id);
+    assert.notEqual(secondRfp.id,rfp.id);
+    assert.equal((await row('campaigns','id',secondCampaign.id)).status,'PUBLISHED');
+    assert.equal((await row('campaigns','id',campaign.id)).status,'RFP_OPEN');
+    return 'Independent RFP and milestone were published; first campaign remained open.';
+  });
+  await step('second-pledge','Citizen','Find and fund the second campaign independently', ['second-publish'], async () => {
+    const p=await visit('Citizen','/campaigns',q=>q.getByText(secondTitle,{exact:true}).first());
+    await p.locator('article').filter({has:p.getByRole('heading',{name:secondTitle,exact:true})}).getByRole('link',{name:'View campaign'}).click();
+    await p.getByRole('heading',{name:secondTitle,exact:true}).waitFor();
+    await p.getByLabel('Suggested pledge').selectOption('100');
+    await clickPost(p,p.getByRole('button',{name:'Test pledge $100.00',exact:true}),'/api/test-pledge');
+    assert.equal((await row('campaigns','id',secondCampaign.id)).status,'FUNDED');
+    assert.equal(Number((await row('campaigns','id',campaign.id)).raised_cents),10000);
+    return 'Second $100 mock pledge funded a separate campaign; first funding unchanged.';
+  });
+  await step('second-open','Admin','Open a second funded RFP in the same marketplace', ['second-pledge'], async () => {
+    const p=await adminCampaign(secondCampaign);
+    await clickPost(p,p.getByRole('button',{name:'Open RFP',exact:true}),'/api/admin/advance');
+    for(const c of [campaign,secondCampaign]) assert.equal((await row('campaigns','id',c.id)).status,'RFP_OPEN');
+    return 'Both separate campaigns simultaneously accept bids.';
+  });
+  await step('second-bid','Advocate','Two advocates bid on the second opportunity', ['second-open','bid'], async () => {
+    for(const [name,amount] of [['Advocate','95'],['Competitor','85']]){
+      const list=await visit(name,'/advocate/rfps',q=>q.getByText(secondRfp.title,{exact:true}).first());
+      await list.getByText(rfp.title,{exact:true}).first().waitFor();
+      const p=await visit(name,'/advocate/rfps/'+secondRfp.slug,heading(secondRfp.title));
+      await p.getByLabel('Bid amount').fill(amount);
+      await p.getByLabel('Proposal',{exact:true}).fill('Fictional QA bid for the separate competing campaign.');
+      await clickPost(p,p.locator('form').getByRole('button',{name:/submit/i}),'/api/test-bid');
+      await p.getByRole('link',{name:'Track your bid'}).waitFor();
+    }
+    for(const r of [rfp,secondRfp]) assert.equal((await rows('bids','rfp_id',r.id)).length,2);
+    return 'Four bids across two simultaneous RFPs; second offers $95 and $85.';
+  });
+  await step('second-award','Admin','Award second campaign to the competing advocate', ['second-bid'], async () => {
+    const p=await adminCampaign(secondCampaign);
+    await clickPost(p,p.getByRole('button',{name:'Start bid review'}),'/api/admin/advance');
+    await clickPost(p,p.getByRole('button',{name:'Select bid from QA Competitor Firm'}),'/api/admin/select-bid');
+    secondContract=await row('contracts','rfp_id',secondRfp.id);
+    assert.equal(secondContract.advocate_id,users.Competitor.id);
+    assert.equal((await rows('contracts','rfp_id',rfp.id)).length,0);
+    return 'Second contract awarded independently; primary RFP still unawarded.';
+  });
+  await step('second-deliver','Advocate','Competing advocate submits second deliverable', ['second-award'], async () => {
+    const p=await visit('Competitor','/advocate/deliverables/'+secondContract.id,heading('Submit deliverable'));
+    await p.getByLabel('Deliverable description').fill('Fictional QA second briefing needs review.');
+    await clickPost(p,p.getByRole('button',{name:'Submit for review'}),'/api/deliverables');
+    secondDeliverable=await row('deliverables','contract_id',secondContract.id);
+    assert.equal((await row('ratification_ballots','deliverable_id',secondDeliverable.id)).status,'OPEN');
+    return 'Second contract has an independent deliverable and open ballot.';
+  });
+  await step('second-dispute','Citizen','Dispute second deliverable separately', ['second-deliver','second-pledge'], async () => {
+    const p=await visit('Citizen','/campaigns/'+secondCampaign.slug+'/review',q=>q.getByText('Fictional QA second briefing needs review.',{exact:true}));
+    await p.getByLabel('Reason').fill(secondReason);
+    await clickPost(p,p.getByRole('button',{name:'Raise dispute'}),'/api/disputes');
+    secondDispute=await row('disputes','deliverable_id',secondDeliverable.id);
+    assert.equal(secondDispute.status,'OPEN');
+    return 'Second campaign disputed independently.';
+  });
+
   await step('award','Admin','Review competing bids and award selected advocate', ['bid','admin-login'], async () => {
     const p=await adminCampaign();
     await clickPost(p,p.getByRole('button',{name:'Start bid review'}),'/api/admin/advance');
@@ -425,6 +539,8 @@ try {
   await step('cure','Admin','Review dispute and accept deliverable after review', ['dispute','admin-login'], async () => {
     const p=await visit('Admin','/admin/disputes',q=>q.getByRole('row').filter({hasText:reason}));
     const r=p.getByRole('row').filter({hasText:reason});
+    await r.getByText('QA Citizen Updated',{exact:true}).waitFor();
+    if(secondDispute) await p.getByRole('row').filter({hasText:secondReason}).waitFor();
     await clickPost(p,r.getByRole('button',{name:'Accept deliverable'}),'/api/admin/dispute');
     assert.equal((await row('disputes','id',dispute.id)).status,'CURED');
     assert.equal((await row('campaigns','id',campaign.id)).status,'BACKER_REVIEW');
@@ -449,6 +565,31 @@ try {
     assert.equal((await row('campaigns','id',campaign.id)).status,'BACKER_REVIEW');
     return before.status==='OPEN' ? 'Authenticated admin API resolved fixture dispute after UI failure; backer review restored. UI defect remains FAIL.' : 'Fixture dispute already resolved despite failed UI assertion; backer review confirmed. UI failure remains FAIL.';
   });
+
+  await step('second-uphold','Admin','Require a cure on the second dispute from the same queue', ['second-dispute','cure'], async () => {
+    const p=await visit('Admin','/admin/disputes',q=>q.getByRole('row').filter({hasText:secondReason}));
+    const r=p.getByRole('row').filter({hasText:secondReason});
+    await r.getByText('QA Citizen Updated',{exact:true}).waitFor();
+    await clickPost(p,r.getByRole('button',{name:'Require a cure'}),'/api/admin/dispute');
+    assert.equal((await row('disputes','id',secondDispute.id)).status,'UPHELD');
+    assert.equal((await row('campaigns','id',secondCampaign.id)).status,'CURE_REQUIRED');
+    assert.equal((await row('ratification_ballots','deliverable_id',secondDeliverable.id)).status,'REJECTED');
+    assert.equal((await row('disputes','id',dispute.id)).status,'CURED');
+    return 'Second dispute upheld; its ballot rejected and cure required; first resolution unchanged.';
+  });
+  await step('marketplace-audit','Auditor','Reconcile independent marketplace records', ['second-uphold','resolved','award'], async () => {
+    assert.notEqual(contract.id,secondContract.id);
+    for(const [c,r,expectedAdvocate] of [[campaign,rfp,users.Advocate.id],[secondCampaign,secondRfp,users.Competitor.id]]){
+      const ps=await rows('pledges','campaign_id',c.id);
+      const bs=await rows('bids','rfp_id',r.id);
+      const cs=await rows('contracts','rfp_id',r.id);
+      assert.equal(ps.length,1); assert.equal(ps[0].provider,'mock'); assert.equal(Number(ps[0].amount_cents),10000);
+      assert.equal(bs.length,2); assert.equal(cs.length,1); assert.equal(cs[0].advocate_id,expectedAdvocate);
+      assert.equal(bs.filter(b=>b.status==='SELECTED').length,1);
+    }
+    return 'Two campaigns, two mock pledges ($200 total), four competing bids, two separate contracts and independent dispute outcomes.';
+  });
+
   await step('vote','Citizen','Cast and revise dollar-weighted ballot', ['resolved','pledge'], async () => {
     const p=await visit('Citizen','/ratification',q=>q.getByRole('heading',{name:title,exact:true}));
     const section=p.locator('section').filter({has:p.getByRole('heading',{name:title,exact:true})});

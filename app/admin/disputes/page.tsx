@@ -8,11 +8,15 @@ export default function DisputesAdmin() {
   const [rows, setRows] = useState<any[]>([]);
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [busyId, setBusyId] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
+    setRows([]);
+    setIsAdmin(false);
     setMessage('');
     try {
       const supabase = createClient();
@@ -49,16 +53,18 @@ export default function DisputesAdmin() {
 
       const { data, error } = await supabase
         .from('disputes')
-        .select('*,profiles(full_name),deliverables(id,description)')
+        .select('*,raisedBy:profiles!disputes_raised_by_fkey(full_name),deliverables(id,description)')
         .order('created_at', { ascending: false });
 
       if (error) {
-        setMessage(error.message);
+        setLoadFailed(true);
+        setMessage('Could not load disputes. Please retry.');
         return;
       }
       setRows(data || []);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not load disputes.');
+    } catch {
+      setLoadFailed(true);
+      setMessage('Could not load disputes. Please retry.');
     } finally {
       setLoading(false);
     }
@@ -104,6 +110,8 @@ export default function DisputesAdmin() {
 
       {loading ? (
         <div className="card"><p className="muted">Loading disputes…</p></div>
+      ) : loadFailed ? (
+        <div className="card"><p className="muted">Disputes could not be fetched. The queue is not confirmed empty.</p></div>
       ) : !isAdmin ? (
         <div className="card"><p className="muted">The dispute queue is available to admins.</p></div>
       ) : rows.length === 0 ? (
@@ -121,7 +129,7 @@ export default function DisputesAdmin() {
                   : dispute.deliverables;
                 return (
                   <tr key={dispute.id}>
-                    <td>{dispute.profiles?.full_name || dispute.raised_by}</td>
+                    <td>{dispute.raisedBy?.full_name || dispute.raised_by}</td>
                     <td>
                       {dispute.reason}
                       {deliverable?.description && (

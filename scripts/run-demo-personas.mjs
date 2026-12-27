@@ -3,7 +3,7 @@
 // This script does not send messages or use the Vercel page-view tracker.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { beforeDeadline } from '../lib/submissions.mjs';
+import { selectDemoRfps, selectDemoBallots, DEMO_CAMPAIGN_SLUGS } from '../lib/demo-marketplace.mjs';
 import { demoProposalCandidate } from '../lib/demo-proposals.mjs';
 
 if (process.argv[2] !== '--run' || !process.argv[3]) throw new Error('Usage: node scripts/run-demo-personas.mjs --run /absolute/private/credentials.json');
@@ -13,7 +13,7 @@ const expectedRef = process.env.CIVICRAISE_DEMO_CONFIRMED_PROJECT;
 if (!url || !key || !expectedRef || new URL(url).hostname !== `${expectedRef}.supabase.co`) throw new Error('Set the demo Supabase URL, publishable key, and matching confirmed project ref.');
 const creds = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 if (creds.length !== 10 || creds.some((c) => !/^demo-civicraise-\d\d@civicraise-test\.invalid$/.test(c.email))) throw new Error('Expected exactly 10 labeled demo accounts.');
-const slugList = ['demo-simulation-repair-access', 'demo-simulation-community-health', 'demo-simulation-technology-access'];
+const slugList = DEMO_CAMPAIGN_SLUGS.slice(0,3);
 const day = new Date().toISOString().slice(0, 10);
 let dayIndex = Math.floor(Date.now() / 86400000);
 const proposalsOnly = process.argv.includes('--proposals-only');
@@ -81,15 +81,44 @@ for (const [index, credential] of creds.entries()) {
         record({ persona: index + 1, action: 'bill_position', bill: choice.bill_code, stance });
       }
     }
-    if (index === 9) {
-      const { data: rfp, error } = await sb.from('rfps').select('id,budget_cents,status,deadline,campaigns!inner(status)').eq('slug', 'demo-simulation-advocacy-rfp').maybeSingle();
-      if (error || !rfp || rfp.status !== 'OPEN') throw new Error('Labeled demo RFP is not open.');
-      const existing = await sb.from('bids').select('id').eq('rfp_id', rfp.id).eq('advocate_id', auth.user.id).maybeSingle();
-      if (existing.error) throw existing.error;
-      if (!existing.data && beforeDeadline(rfp.deadline)) {
-        const bid = await sb.from('bids').insert({ rfp_id: rfp.id, advocate_id: auth.user.id, amount_cents: 8000, proposal: 'Fictional demo proposal: research the issue, prepare a briefing, and outline congressional outreach for review.' });
+    // Only exact reserved, visibly labeled demo campaigns are eligible.
+    // Never open campaigns, grant roles, award bids, finalize ballots or pay money.
+    const demoCampaigns = await sb.from('campaigns').select('id,slug,title,status').in('slug', DEMO_CAMPAIGN_SLUGS);
+    if (demoCampaigns.error) throw demoCampaigns.error;
+    const eligible = (demoCampaigns.data ?? []).filter(c => c.title.startsWith('DEMO — '));
+    const ids = eligible.map(c => c.id);
+    if (ids.length && index === 9) {
+      const [rfps, prior] = await Promise.all([
+        sb.from('rfps').select('id,campaign_id,title,budget_cents,status,deadline').in('campaign_id', ids).order('id'),
+        sb.from('bids').select('rfp_id').eq('advocate_id',auth.user.id),
+      ]);
+      if (rfps.error || prior.error) throw rfps.error || prior.error;
+      for (const rfp of selectDemoRfps(eligible, rfps.data ?? [], prior.data ?? [])) {
+        const amount = Math.min(8000, Number(rfp.budget_cents));
+        const bid = await sb.from('bids').insert({ rfp_id:rfp.id, advocate_id:auth.user.id, amount_cents:amount, proposal:'Fictional DEMO-only proposal: research, briefing and reviewable deliverable; no external services or outreach.' });
         if (bid.error) throw bid.error;
-        record({ persona: index + 1, action: 'demo_bid', amount_cents: 8000 });
+        record({persona:index+1,action:'demo_bid',rfp_id:rfp.id,amount_cents:amount});
+      }
+    }
+    if (ids.length && index < 9) {
+      const [ballots, funded, votes] = await Promise.all([
+        sb.from('ratification_ballots').select('id,campaign_id,deliverable_id,status').in('campaign_id',ids).order('id'),
+        sb.from('pledges').select('campaign_id,provider_reference').eq('user_id',auth.user.id).eq('provider','mock').in('campaign_id',ids),
+        sb.from('ratification_votes').select('ballot_id').eq('user_id',auth.user.id),
+      ]);
+      if (ballots.error || funded.error || votes.error) throw ballots.error || funded.error || votes.error;
+      for (const ballot of selectDemoBallots(eligible,ballots.data ?? [],funded.data ?? [],votes.data ?? [])) {
+        const approve = (index + dayIndex) % 3 !== 0;
+        const result = await sb.rpc('cast_vote',{p_ballot_id:ballot.id,p_approve:approve});
+        if (result.error) {
+          // A concurrent admin action may have closed the ballot. Log this, do not bypass it.
+          if (['23514','42501'].includes(result.error.code)) {
+            record({persona:index+1,action:'demo_vote_blocked',ballot_id:ballot.id,code:result.error.code});
+            continue;
+          }
+          throw result.error;
+        }
+        record({persona:index+1,action:'demo_vote',ballot_id:ballot.id,approve});
       }
     }
     console.log(`Completed simulated activity for demo persona ${index + 1}.`);
