@@ -409,7 +409,7 @@ try {
     return 'Fictional dispute recorded; campaign correctly moved to DISPUTED.';
   });
   await step('cure','Admin','Review dispute and accept deliverable after review', ['dispute','admin-login'], async () => {
-    const p=await visit('Admin','/admin/disputes',q=>q.getByText(reason,{exact:true}));
+    const p=await visit('Admin','/admin/disputes',q=>q.getByRole('row').filter({hasText:reason}));
     const r=p.getByRole('row').filter({hasText:reason});
     await clickPost(p,r.getByRole('button',{name:'Accept deliverable'}),'/api/admin/dispute');
     assert.equal((await row('disputes','id',dispute.id)).status,'CURED');
@@ -456,7 +456,7 @@ try {
     const p=await visit('Admin','/auth/security',heading('Two-factor authentication'));
     await p.getByRole('button',{name:'Set up authenticator',exact:true}).click();
     const key=p.locator('p').filter({hasText:'Setup key:'}).locator('code');
-    await key.waitFor();
+    try { await key.waitFor(); } catch { throw new Error('Authenticator setup did not display its local key: '+clean(await p.getByRole('status').last().textContent().catch(()=> 'No status returned'))); }
     const secret=(await key.innerText()).trim();
     await p.getByLabel('Six-digit code').fill(totp(secret));
     await p.getByRole('button',{name:'Verify authenticator',exact:true}).click();

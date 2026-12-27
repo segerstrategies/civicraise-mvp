@@ -85,6 +85,18 @@ jobs:
         run: |
           set -euo pipefail
           supabase init
+          # The pinned CLI's default local stack disables TOTP. Enable it
+          # only in this temporary runner config, never in a hosted project.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("supabase/config.toml")
+          old = "[auth.mfa.totp]\nenroll_enabled = false\nverify_enabled = false"
+          new = "[auth.mfa.totp]\nenroll_enabled = true\nverify_enabled = true"
+          config = p.read_text()
+          if old not in config:
+              raise SystemExit("Unexpected local Auth config; TOTP fixture setup blocked.")
+          p.write_text(config.replace(old, new, 1))
+          PY
           supabase start
           supabase status -o env > "$RUNNER_TEMP/civicraise-local.env"
           chmod 600 "$RUNNER_TEMP/civicraise-local.env"
