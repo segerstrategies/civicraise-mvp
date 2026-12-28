@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase-server';
+import Link from 'next/link';
 import LegislationFeed from '@/components/LegislationFeed';
 import { refreshBillActions } from '@/lib/congress';
 
@@ -36,6 +37,7 @@ export default async function LegislationPage() {
       <div className="eyebrow">CIVIC ACTION · FREE</div>
       <h1>Legislation that matters to you</h1>
       <p className="muted">Explore legislation by the issues you care about. Support or oppose a bill for free, then start a new campaign around it.</p>
+      <div className="actions"><Link className="btn" prefetch={false} href="/legislation/committee">Outstanding legislation in committee</Link></div>
       </div>
       <LegislationFeed
         legislation={legislation}
