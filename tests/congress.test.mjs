@@ -45,3 +45,64 @@ test('preserves curated data on missing credentials, malformed responses, or out
   const [result] = await bad.refreshBillActions([bill], 'key');
   assert.equal(result.congress_live, false);
 });
+
+
+test('committee discovery uses explicit latest committee actions and excludes advanced or ambiguous actions', () => {
+  const { committeeStage } = load();
+  assert.equal(committeeStage('Referred to the House Committee on Agriculture.'), 'Referred');
+  assert.equal(committeeStage('Read twice and referred to the Committee on Finance.'), 'Referred');
+  assert.equal(committeeStage('Referred to the Subcommittee on Health.'), 'Referred');
+  assert.equal(committeeStage('Committee on Finance. Ordered to be reported with an amendment.'), 'Ordered reported');
+  assert.equal(committeeStage('Committee on Agriculture. Hearings held.'), 'Hearing held');
+  assert.equal(committeeStage('Committee Consideration and Mark-up Session Held.'), 'Markup held');
+  assert.equal(committeeStage('Referred to the House Committee on Agriculture; subsequently discharged.'), null);
+  assert.equal(committeeStage('Reported to House by House Committee on Agriculture.'), null);
+  assert.equal(committeeStage('Passed House by voice vote.'), null);
+  assert.equal(committeeStage('Sponsor introductory remarks.'), null);
+});
+
+test('current congress transitions at noon Eastern on January 3', () => {
+  const { currentCongress, parseCommitteePage } = load();
+  assert.equal(currentCongress(new Date('2027-01-03T16:59:59Z')), 119);
+  assert.equal(currentCongress(new Date('2027-01-03T17:00:00Z')), 120);
+  assert.equal(currentCongress(new Date('2026-12-28T12:00:00Z')), 119);
+  assert.equal(parseCommitteePage('2'), 2);
+  for (const value of ['-1', '0', '1001', '1e3', ['2'], undefined]) assert.equal(parseCommitteePage(value), 1);
+});
+
+test('committee source page deduplicates, rejects prior congress and invalid dates, keeps old referrals, and uses fixed authenticated API URL', async () => {
+  const referral = { congress: 119, type: 'HR', number: '4400', title: 'A valid bill', latestAction: { actionDate: '2025-07-15', text: 'Referred to the House Committee on Agriculture.' } };
+  const reported = { congress: 119, type: 'S', number: '231', title: 'Ordered reported', latestAction: { actionDate: '2026-12-01', text: 'Committee on Agriculture. Ordered to be reported.' } };
+  let request;
+  const { fetchCommitteePage } = load(async (url, options) => {
+    request = { url, options };
+    return { ok: true, json: async () => ({ bills: [
+      referral, referral, { ...referral, congress: 118 },
+      { ...referral, number: '4401', latestAction: { actionDate: '2025-02-30', text: referral.latestAction.text } },
+      { ...referral, number: '4402', latestAction: { actionDate: '2027-01-03', text: referral.latestAction.text } },
+      { ...referral, number: '4403', latestAction: { actionDate: '2026-01-01', text: 'Passed House.' } },
+      reported,
+    ], pagination: { next: 'https://api.congress.gov/v3/bill/119?offset=200' } }) };
+  });
+  const result = await fetchCommitteePage('private-test-key', '2', new Date('2026-12-28T12:00:00Z'));
+  assert.equal(request.url, 'https://api.congress.gov/v3/bill/119?format=json&limit=100&offset=100');
+  assert.equal(request.options.headers['X-Api-Key'], 'private-test-key');
+  assert.equal(result.unavailable, false);
+  assert.equal(result.scanned, 7);
+  assert.equal(result.matches.length, 2);
+  assert.equal(result.matches[0].code, 'H.R. 4400');
+  assert.equal(result.matches[0].daysSinceReferral, 531);
+  assert.equal(result.matches[0].source, 'https://www.congress.gov/bill/119th-congress/house-bill/4400/actions');
+  assert.equal(result.matches[1].daysSinceReferral, null);
+  assert.equal(result.hasNext, true);
+});
+
+test('missing credentials and source failures are not reported as no pending bills', async () => {
+  const { fetchCommitteePage } = load(async () => { throw new Error('unavailable'); });
+  for (const [key, reason] of [[undefined, 'missing-key'], ['key', 'upstream']]) {
+    const result = await fetchCommitteePage(key, '1');
+    assert.equal(result.unavailable, true);
+    assert.equal(result.reason, reason);
+    assert.equal(result.matches.length, 0);
+  }
+});
