@@ -53,6 +53,8 @@ jobs:
       - name: Run five role-based QA testers (isolated PostgreSQL)
         run: npm run test:db
       - name: Exercise disposable backup and restore (never hosted data)
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: bash scripts/test-local-restore.sh
       - name: Install pinned browser test runner
         run: |
