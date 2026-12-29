@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { Bookmark, BriefcaseBusiness, ClipboardList, House, Menu, MessageSquare, Users, X, type LucideIcon } from 'lucide-react';
+import { Bell, Bookmark, BriefcaseBusiness, ClipboardList, House, Menu, MessageSquare, Users, X, type LucideIcon } from 'lucide-react';
 import { createClient } from '@/lib/supabase-browser';
 import AuthControls from '@/components/AuthControls';
 
@@ -62,7 +62,7 @@ function WorkspaceNavigation(){
    return()=>{document.removeEventListener('keydown',escape);document.removeEventListener('pointerdown',outside);};
  },[open]);
  const links=workspace==='lobbyist'?lobbyist:constituent;
- const moreActive=pathname==='/dashboard/activity'||pathname==='/advocate/dashboard'||pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
+ const moreActive=pathname==='/notifications'||pathname==='/dashboard/activity'||pathname==='/advocate/dashboard'||pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
  return <div className="workspace-navigation" ref={root}>
    <nav className="workspace-primary" aria-label="Main navigation">
      {links.map(link=>{const Icon=link.icon;const selected=link.href==='/dashboard?view=following'?watching||pathname==='/legislation/watchlist':link.href==='/dashboard'?pathname==='/dashboard'&&(!watching||workspace==='lobbyist'):active(pathname,link);return <Link key={link.href} href={link.href} className={selected?'workspace-nav-link selected':'workspace-nav-link'} aria-current={selected?'page':undefined} onClick={()=>setOpen(false)}><Icon size={20} strokeWidth={1.8} aria-hidden="true"/><span>{link.label}</span></Link>;})}
@@ -73,6 +73,7 @@ function WorkspaceNavigation(){
        <div className="workspace-menu-heading">{workspace==='lobbyist'?'Your workspace':'Your activity'}</div>
        {ready&&workspace==='lobbyist'&&<><Link href="/advocate/dashboard">Lobbyist dashboard</Link><Link href="/advocate">Lobbyist profile</Link></>}
        {workspace==='lobbyist'?<Link href="/dashboard?view=following" onClick={()=>setOpen(false)}>Saved bills &amp; briefing</Link>:<Link href="/dashboard/activity">My activity</Link>}
+       <Link href="/notifications"><Bell size={16} aria-hidden="true"/> Notifications</Link>
        <Link href="/legislation/meetings">Committee calendar</Link>
        <Link href="/legislation/members">Members &amp; votes</Link>
        <Link href="/dashboard?view=latest" onClick={()=>setOpen(false)}>All legislation</Link>

@@ -2,6 +2,7 @@ import './globals.css';
 import './workspace.css';
 import './modern.css';
 import { SiteHeader, SiteGuide } from '@/components/SiteChrome';
+import BetaActivity from '@/components/BetaActivity';
 import SiteAnalytics from '@/components/SiteAnalytics';
 
 export const metadata = {
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main-content" tabIndex={-1}>{children}</main>
         <SiteGuide />
         <SiteAnalytics />
+        <BetaActivity />
       </body>
     </html>
   );

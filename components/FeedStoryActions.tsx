@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState,useTransition,type PointerEvent,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {ArrowLeft,ArrowRight,Check,Minus,ThumbsDown,ThumbsUp} from 'lucide-react';
+import {recordBetaActivity} from '@/lib/beta-activity';
 import {createClient} from '@/lib/supabase-browser';
 import {positionKey,type Story} from '@/lib/briefing';
 import {classifyAxis,resolveSwipe,swipeOffset,type SwipeAxis,type SwipePosition} from '@/lib/swipe';
@@ -26,6 +27,7 @@ export default function FeedStoryActions({story,userId,position,positionsAvailab
    const bill=positionKey(story);
    const result=value?await sb.from('legislation_stances').upsert({user_id:userId,bill_code:bill,stance:value,updated_at:new Date().toISOString()},{onConflict:'user_id,bill_code'}).select('stance').single():await sb.from('legislation_stances').delete().eq('user_id',userId).eq('bill_code',bill);
    if(result.error)throw result.error;
+   recordBetaActivity('review');
    if(!mounted.current)return;
    setCurrent(value);setNeutralChosen(value===null);setOffset(0);setMessage(value==='SUPPORT'?'Support saved.':value==='OPPOSE'?'Opposition saved.':'No opinion selected. Your previous position was cleared.');
    // Advance only after the database confirms the private position; exact lookups

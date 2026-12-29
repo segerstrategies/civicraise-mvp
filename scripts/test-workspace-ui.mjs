@@ -66,6 +66,7 @@ try{
   const {context,page}=await signIn(citizen,'/dashboard',width);
   const nav=await navCheck(page,['Feed','Campaigns','Watchlist','Messages']);
   await page.getByRole('heading',{name:'Your legislative feed',exact:true}).waitFor();
+  await page.getByRole('link',{name:'Notifications',exact:true}).first().click();await page.getByRole('heading',{name:'Notifications',exact:true}).waitFor();await page.getByRole('heading',{name:'Followed bills',exact:true}).waitFor();await page.getByRole('heading',{name:'Discussion replies',exact:true}).waitFor();await viewportCheck(page);await page.getByRole('link',{name:'Back to feed',exact:true}).click();await page.getByRole('heading',{name:'Your legislative feed',exact:true}).waitFor();
   await page.getByRole('textbox',{name:'Search legislation'}).waitFor();
   const tabs=page.getByRole('navigation',{name:'Feed sections'});
   assert.deepEqual((await tabs.getByRole('link').allTextContents()).map(v=>v.trim()),['For you','Latest','In committee','Following']);

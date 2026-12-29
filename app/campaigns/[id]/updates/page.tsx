@@ -1,4 +1,5 @@
 'use client';
+import {recordBetaActivity} from '@/lib/beta-activity';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -118,7 +119,7 @@ export default function CampaignUpdatesPage() {
       : await sb.from('campaign_follows').insert({ campaign_id: campaign.id, user_id: user.id });
     setSaving(false);
     if (result.error) { setMessage(result.error.message); return; }
-    setFollowing(!following); setFollowerCount((count) => Math.max(0, (count ?? 0) + (following ? -1 : 1)));
+    if(!following)recordBetaActivity('follow');setFollowing(!following); setFollowerCount((count) => Math.max(0, (count ?? 0) + (following ? -1 : 1)));
     setMessage(following ? 'You unfollowed this campaign.' : 'You are following campaign updates.');
   }
 
