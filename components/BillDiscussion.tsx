@@ -14,7 +14,7 @@ export default function BillDiscussion({billId,side,userId,position,closeHref}:{
   const sb=createClient();if(!sb){setLoading(false);setError(true);return;}
   const [p,a]=await Promise.all([
    sb.from('bill_discussion_posts').select('id,author_id,body,created_at,hidden_at').eq('bill_id',billId).eq('side',side).is('hidden_at',null).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(limit),
-   sb.from('bill_sponsor_placements').select('id,sponsor,headline,body,destination_url').eq('bill_id',billId).eq('side',side).eq('is_active',true).order('starts_at',{ascending:false}).limit(3)
+   sb.from('bill_sponsor_placements').select('id,sponsor,headline,body,destination_url').eq('bill_id',billId).eq('side',side).eq('is_active',true).order('starts_at',{ascending:false})
   ]);
   setError(!!p.error);setAdError(!!a.error);setPosts(p.data||[]);setAds(a.data||[]);setLoading(false);
  },[billId,side,limit]);
@@ -37,7 +37,7 @@ export default function BillDiscussion({billId,side,userId,position,closeHref}:{
   <div className="bill-discussion-heading"><MessageCircle size={19}/><h4>Community messages</h4><button type="button" className="btn" onClick={()=>void reload()} disabled={busy||loading}>Refresh</button></div>
   {position===side&&!error?<form className="bill-discussion-compose" onSubmit={post}>
    <label htmlFor="discussion-message">Share your perspective</label><textarea id="discussion-message" required maxLength={2000} rows={3} value={body} onChange={e=>setBody(e.target.value)} placeholder="What do you think about this bill?"/>
-   <small>Only posting shares your position with other voters. Don't include private information. Keep it respectful.</small><button className="btn primary" type="submit" disabled={busy||!body.trim()}>Post message</button>
+   <small>Only posting shares your position with other voters. Do not include private information. Keep it respectful.</small><button className="btn primary" type="submit" disabled={busy||!body.trim()}>Post message</button>
   </form>:!error&&<p className="bill-discussion-note">Everyone can read both sides. To post here, select {side==='SUPPORT'?'Support':'Oppose'} above. Your saved position stays private unless you choose to post.</p>}
   {notice&&<p role="status">{notice}</p>}
   {loading?<p role="status">Loading community messages…</p>:error?<p role="status">Discussion is unavailable right now. Refresh to try again.</p>:posts.length===0?<p className="bill-discussion-empty">No community messages yet.</p>:<div className="bill-discussion-list">{posts.map(p=><article className="bill-discussion-message" key={p.id}>
