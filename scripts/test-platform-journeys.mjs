@@ -76,7 +76,7 @@ async function step(id, role, action, needs, exercise) {
   return record.result === 'PASS';
 }
 function writeReport() {
-  const expected={ Citizen: ['registration','citizen-login','stance','propose','pledge','second-propose','second-pledge','second-dispute','dispute','vote'], Advocate:['advocate-login','bid','second-bid','second-deliver','deliver'], Admin:['admin-login','approve','open-rfp','second-publish','second-open','second-award','award','cure','second-uphold','resolved','ratify'], Security:['setup','guest','outsider-login','nonbacker','mfa'], Auditor:['audit-pledge','marketplace-audit','audit'] };
+  const expected={ Citizen: ['registration','citizen-login','stance','propose','pledge','second-propose','second-pledge','second-dispute','dispute','vote','beta-feedback','legislation-watch','campaign-message'], Advocate:['advocate-login','bid','second-bid','second-deliver','deliver','reply-message'], Admin:['admin-login','approve','open-rfp','second-publish','second-open','second-award','award','cure','second-uphold','resolved','ratify','beta-admin'], Security:['setup','guest','outsider-login','nonbacker','mfa','message-isolation'], Auditor:['audit-pledge','marketplace-audit','audit'] };
   const roleResults = ROLES.map(role => {
     const checks = results.filter(r => r.role === role);
     const result = checks.some(c => c.result === 'FAIL') ? 'FAIL'
@@ -653,6 +653,78 @@ try {
     await other.getByRole('heading',{name:'Campaign proposals'}).waitFor();
     await other.context().close();
     return 'Real local TOTP enrollment and AAL1 denial; verified AAL2 restores admin access.';
+  });
+
+  await step('legislation-watch','Citizen','Verify official-source fallback and private watchlist', ['citizen-login'], async()=>{
+    let p=await visit('Citizen','/legislation/discover',heading('Congressional intelligence'));
+    await p.getByText('Official source unavailable.',{exact:false}).waitFor();
+    const sb=createClient(API,ANON,{auth:{persistSession:false,autoRefreshToken:false}});
+    const login=await sb.auth.signInWithPassword({email:users.Citizen.email,password:users.Citizen.password});assert.ifError(login.error);
+    const saved=await sb.from('legislative_watchlist').insert({user_id:users.Citizen.id,bill_id:'119/hr/42',title:'QA watched bill',last_seen_date:'2026-12-01',last_seen_action:'Fixture referral'});assert.ifError(saved.error);
+    p=await visit('Citizen','/legislation/watchlist',heading('My legislative briefing'));
+    await p.getByRole('heading',{name:'QA watched bill',exact:true}).waitFor();
+    await p.getByText('SOURCE UNAVAILABLE',{exact:true}).waitFor();
+    await p.getByRole('button',{name:'Remove from watchlist'}).click();
+    await p.getByText('Removed.',{exact:true}).waitFor();
+    assert.equal((await rows('legislative_watchlist','user_id',users.Citizen.id)).length,0);
+    await sb.auth.signOut();
+    return 'Official source unavailable was labeled; private watchlist fixture created and removed. Real congressional ingestion not tested.';
+  });
+  await step('beta-feedback','Citizen','Submit private beta feedback in mobile UI', ['citizen-login'], async()=>{
+    const p=await visit('Citizen','/feedback',heading('Beta feedback'));
+    await p.getByLabel('Observation').fill('QA fixture: legislative discovery should label source coverage.');
+    await p.getByRole('button',{name:'Submit feedback'}).click();
+    await p.getByText('Feedback received. Thank you.',{exact:true}).waitFor();
+    const f=await rows('beta_feedback','user_id',users.Citizen.id);
+    assert.equal(f.length,1);assert.equal(f[0].status,'new');
+    return 'Private fictional feedback saved; no external notification.';
+  });
+  await step('campaign-message','Citizen','Send a private message to the selected campaign lobbyist', ['award','pledge'], async()=>{
+    const p=await visit('Citizen','/messages',heading('Campaign messages'));
+    await p.getByLabel('Campaign and contact').selectOption(campaign.id+':'+users.Advocate.id);
+    await p.getByLabel('Message',{exact:true}).fill('QA-only campaign question.');
+    await p.getByRole('button',{name:'Send in CivicRaise'}).click();
+    await p.getByText('Message sent in CivicRaise.',{exact:true}).waitFor();
+    const sent=await rows('campaign_messages','campaign_id',campaign.id);
+    assert.equal(sent.length,1);assert.equal(sent[0].recipient_id,users.Advocate.id);
+    return 'One in-app fixture message created, scoped to matching campaign and advocate.';
+  });
+  await step('reply-message','Advocate','Read and reply to the campaign contributor', ['campaign-message','advocate-login'], async()=>{
+    const p=await visit('Advocate','/messages',heading('Campaign messages'));
+    await p.getByText('QA-only campaign question.',{exact:true}).waitFor();
+    await p.getByLabel('Campaign and contact').selectOption(campaign.id+':'+users.Citizen.id);
+    await p.getByLabel('Message',{exact:true}).fill('QA-only lobbyist reply.');
+    await p.getByRole('button',{name:'Send in CivicRaise'}).click();
+    await p.getByText('Message sent in CivicRaise.',{exact:true}).waitFor();
+    const messages=await rows('campaign_messages','campaign_id',campaign.id);
+    assert.equal(messages.length,2);
+    return 'Selected advocate replied; two fixture messages, no external outreach.';
+  });
+  await step('message-isolation','Security','Unrelated account cannot read or send campaign messages', ['reply-message','outsider-login'], async()=>{
+    const p=await visit('Outsider','/messages',heading('Campaign messages'));
+    await p.getByText('No eligible participants.',{exact:false}).waitFor();
+    await p.getByText('No messages yet.',{exact:true}).waitFor();
+    const sb=createClient(API,ANON,{auth:{persistSession:false,autoRefreshToken:false}});
+    const login=await sb.auth.signInWithPassword({email:users.Outsider.email,password:users.Outsider.password});assert.ifError(login.error);
+    const read=await sb.from('campaign_messages').select('id').eq('campaign_id',campaign.id);assert.ifError(read.error);assert.equal(read.data.length,0);
+    const denied=await sb.from('campaign_messages').insert({campaign_id:campaign.id,sender_id:users.Outsider.id,recipient_id:users.Advocate.id,body:'Denied fixture message'});
+    assert(denied.error,'Outsider insert must be denied');await sb.auth.signOut();
+    return 'Unrelated registered account sees zero messages and cannot send to the campaign lobbyist.';
+  });
+  await step('beta-admin','Admin','MFA-verified feedback queue and invitation management', ['mfa','beta-feedback'], async()=>{
+    let p=await visit('Admin','/admin/insights',heading('Executive beta dashboard'));
+    const feedback=p.locator('article').filter({hasText:'QA fixture: legislative discovery should label source coverage.'});
+    await feedback.getByLabel('Review status').selectOption('reviewing');
+    await feedback.getByText('Saved.',{exact:true}).waitFor();
+    assert.equal((await rows('beta_feedback','user_id',users.Citizen.id))[0].status,'reviewing');
+    p=await visit('Admin','/admin/invitations',heading('Beta invitations'));
+    await p.getByRole('heading',{name:'Open registration (existing behavior)',exact:true}).waitFor();
+    await p.getByLabel('Invited email').fill('qa-invite@example.invalid');
+    await p.getByRole('button',{name:'Add to allowlist'}).click();
+    await p.getByText('Saved to allowlist. No email sent.',{exact:true}).waitFor();
+    assert.equal((await rows('beta_invites','email','qa-invite@example.invalid')).length,1);
+    assert.equal((await row('beta_registration_settings','singleton',true)).invite_only,false);
+    return 'Admin reviewed feedback and saved a fictional invitation; invitation mode remained off.';
   });
 } catch (err) {
   note('Security','setup', 'Harness halted: ' + clean(err?.message || err));

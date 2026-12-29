@@ -52,6 +52,8 @@ jobs:
       - run: npm run build
       - name: Run five role-based QA testers (isolated PostgreSQL)
         run: npm run test:db
+      - name: Exercise disposable backup and restore (never hosted data)
+        run: bash scripts/test-local-restore.sh
       - name: Install pinned browser test runner
         run: |
           npm install --no-save --package-lock=false playwright@1.62.1
