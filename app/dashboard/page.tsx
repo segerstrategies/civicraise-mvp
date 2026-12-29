@@ -86,6 +86,13 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const next=href(view,sliced.page<sliced.total?sourcePage:sourcePage+1,sliced.page<sliced.total?sliced.page+1:1,query,'','',measureType);
  const story=sliced.items[0];
  const stanceResult=role==='citizen'&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
+ const billContent=story?<>
+    <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Curated · not live':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>
+    <h2>{story.title}</h2>
+    {story.summary&&<p className="bill-review-summary">{story.summary}</p>}
+    {story.action&&<div className="bill-review-latest"><strong>{story.origin==='official'?'Latest recorded action':story.origin==='saved'?'Last reviewed action':'Stored action'}</strong><p>{story.action}</p></div>}
+    {!!(story.matches?.length||story.areas.length)&&<div className="briefing-story-topics">{(story.matches?.length?story.matches:story.areas).slice(0,3).map(area=><span key={area}>{area}</span>)}</div>}
+ </>:null;
  const panelHref=(extra:ReviewPanel)=>href(view,sourcePage,sliced.page,query,extra,story?.id||'',measureType);
  return <div className="bill-review-workspace">
   <div className="bill-review-header">
@@ -106,13 +113,8 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
     {canNext?<Link href={next} prefetch={false} aria-label="Next bill"><span>Next bill</span> <ChevronRight size={21}/></Link>:<span className="bill-nav-disabled"><span>Next bill</span> <ChevronRight size={21}/></span>}
    </nav>
    <article className="bill-review-story">
-    <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Curated · not live':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>
-    <h2>{story.title}</h2>
-    {story.summary&&<p className="bill-review-summary">{story.summary}</p>}
-    {story.action&&<div className="bill-review-latest"><strong>{story.origin==='official'?'Latest recorded action':story.origin==='saved'?'Last reviewed action':'Stored action'}</strong><p>{story.action}</p></div>}
-    {!!(story.matches?.length||story.areas.length)&&<div className="briefing-story-topics">{(story.matches?.length?story.matches:story.areas).slice(0,3).map(area=><span key={area}>{area}</span>)}</div>}
+    {role==='citizen'?<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error} nextHref={canNext?next:null}>{billContent}</FeedStoryActions>:billContent}
     <div className="bill-review-actions">
-     {role==='citizen'&&<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error}/>}
      {role==='lobbyist'&&<section className="bill-choice-group" aria-label="Lobbyist bill tracking"><div className="bill-choice-heading"><h3>Track this bill</h3><span>Private watchlist</span></div>{!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))?<WatchButton key={story.id} bill={story} userId={user.id} initial={watchedIds.has(story.id)} refreshOnChange compact/>:<p>Tracking is unavailable for this record.</p>}</section>}
      {role==='admin'&&<section className="bill-choice-group"><div className="bill-choice-heading"><h3>Administration</h3></div><Link className="btn" href="/admin">Open admin workspace</Link></section>}
      <BillReviewPanels story={story} userId={user.id} role={role} panel={panel} congress={congress} closeHref={panelHref('')} learnHref={panelHref('learn')} newsHref={panelHref('news')} saved={watchedIds.has(story.id)} watchAvailable={!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))}/>

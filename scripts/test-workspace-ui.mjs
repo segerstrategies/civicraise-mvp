@@ -26,6 +26,24 @@ async function signIn(account,route,width){
  await page.getByRole('button',{name:'Sign in to CivicRaise'}).click();await page.waitForURL(BASE+route);
  return {context,page};
 }
+async function touchSwipe(page,dx,dy,{cancel=false}={}){
+ const target=page.getByTestId('bill-swipe-surface');
+ await target.scrollIntoViewIfNeeded();
+ const bounds=await target.boundingBox();assert(bounds);
+ const viewport=page.viewportSize();assert(viewport);
+ const minX=Math.max(4,bounds.x+8),maxX=Math.min(viewport.width-4,bounds.x+bounds.width-8);
+ const x=dx>0?Math.max(minX,Math.min(maxX-dx,(minX+maxX)/2)):Math.min(maxX,Math.max(minX-dx,(minX+maxX)/2));
+ const top=Math.max(bounds.y+12,80),bottom=Math.min(bounds.y+bounds.height-12,viewport.height-80);
+ const y=dy>0?Math.min(top+20,bottom-dy):Math.max(top-dy,Math.min(top+20,bottom));
+ assert(x>=minX&&x<=maxX&&x+dx>=4&&x+dx<=viewport.width-4);
+ assert(y>=0&&y+dy>=0&&y+dy<=viewport.height);
+ const client=await page.context().newCDPSession(page);
+ try{
+  await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let i=1;i<=8;i++){await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8}]});await page.waitForTimeout(16);}
+  await client.send('Input.dispatchTouchEvent',{type:cancel?'touchCancel':'touchEnd',touchPoints:[]});
+ }finally{await client.detach();}
+}
 async function navCheck(page,expected){
  const nav=page.getByRole('navigation',{name:'Main navigation'});
  await nav.getByRole('link',{name:expected[1],exact:true}).waitFor();
@@ -39,6 +57,8 @@ try{
  const congress=119+(start-2025)/2,fixtureId=congress+'/hr/9999999',fixtureCode='H.R. 9999999';
  const suffix=congress%100>=11&&congress%100<=13?'th':({1:'st',2:'nd',3:'rd'}[congress%10]||'th');
  const seed=await service.from('legislation_items').insert({bill_code:fixtureCode,title:'QA Feed Workspace Bill',summary:'Disposable local legislative feed test record.',issue_areas:['Education'],source_url:'https://www.congress.gov/bill/'+congress+suffix+'-congress/house-bill/9999999',bill_status:'Introduced',latest_action:new Date().toISOString().slice(0,10)+': Referred to committee.',verified_at:new Date().toISOString().slice(0,10),published:true});assert.ifError(seed.error);
+ const swipeFixtures=['9999996','9999997'].map((number,i)=>({bill_code:'H.R. '+number,title:'QA Swipe Pair '+(i?'B':'A'),summary:'Disposable touch gesture test record.',issue_areas:['Education'],source_url:'https://www.congress.gov/bill/'+congress+suffix+'-congress/house-bill/'+number,bill_status:'Introduced',latest_action:new Date().toISOString().slice(0,10)+': Referred to committee.',verified_at:new Date().toISOString().slice(0,10),published:true}));
+ const swipeSeed=await service.from('legislation_items').insert(swipeFixtures);assert.ifError(swipeSeed.error);
  const citizen=await fixture('citizen');
  for(const width of [375,1280]){
   const cleared=await service.from('legislation_stances').delete().eq('user_id',citizen.id).eq('bill_code',fixtureCode);assert.ifError(cleared.error);
@@ -100,6 +120,29 @@ try{
   assert.equal(await page.getByRole('link',{name:/Lobbyist dashboard|Lobbyist registration|Lobbyist workspace|Lobbyist profile/}).count(),0);
   await page.keyboard.press('Escape');
   assert.equal(await nav.getByRole('button',{name:'More'}).getAttribute('aria-expanded'),'false');
+  if(width===375){
+   // Real Chromium touchscreen input, not a direct call to the handler.
+   await page.goto(BASE+'/dashboard?view=latest&q=QA%20Swipe%20Pair');
+   const first=page.getByRole('heading',{name:'QA Swipe Pair A',exact:true});await first.waitFor();
+   await touchSwipe(page,25,0);
+   assert.equal(await first.count(),1);
+   await touchSwipe(page,0,75);
+   await first.waitFor();
+   await touchSwipe(page,130,0,{cancel:true});
+   await first.waitFor();
+   const untouched=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',swipeFixtures[0].bill_code);assert.ifError(untouched.error);assert.equal(untouched.data.length,0);
+   await touchSwipe(page,135,0);
+   await page.getByRole('heading',{name:'QA Swipe Pair B',exact:true}).waitFor();
+   const right=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',swipeFixtures[0].bill_code).single();assert.ifError(right.error);assert.equal(right.data.stance,'SUPPORT');
+   await touchSwipe(page,-135,0);
+   await page.getByRole('button',{name:'Oppose',exact:true,pressed:true}).waitFor();
+   const left=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',swipeFixtures[1].bill_code).single();assert.ifError(left.error);assert.equal(left.data.stance,'OPPOSE');
+   await viewportCheck(page);
+   await page.screenshot({path:'qa-results/workspace-ui/swipe-mobile.png'});
+   await page.getByRole('link',{name:'Previous bill',exact:true}).click();
+   await first.waitFor();
+   await page.getByRole('button',{name:'Support',exact:true,pressed:true}).waitFor();
+  }
   await context.close();
  }
  const advocate=await fixture('advocate');
@@ -115,6 +158,7 @@ try{
  assert.equal(await a.page.getByRole('button',{name:'Support',exact:true}).count(),0);
  assert.equal(await a.page.getByRole('link',{name:'Start a campaign',exact:true}).count(),0);
  assert.equal(await a.page.getByRole('button',{name:'No opinion',exact:true}).count(),0);
+ assert.equal(await a.page.getByTestId('bill-swipe-surface').count(),0);
  await a.page.getByRole('button',{name:'More',exact:true}).click();
  await a.page.getByRole('link',{name:'Lobbyist dashboard',exact:true}).waitFor();
  assert.equal(await a.page.getByRole('link',{name:'Campaign reviews',exact:true}).count(),0);
@@ -130,5 +174,5 @@ try{
  await b.page.keyboard.press('Escape');
  await b.page.screenshot({path:'qa-results/workspace-ui/admin-1280.png'});
  await b.context.close();
- console.log('Workspace QA passed: one-bill review, support/oppose/no opinion, details/news panels, direct follow, prefilled proposal, role-specific navigation, lobbyist-only links, and responsive width checks.');
+ console.log('Workspace QA passed: one-bill review, touchscreen swipe right/left, accidental/cancelled swipe prevention, automatic next-bill navigation, support/oppose/no opinion buttons, details/news panels, direct follow, prefilled proposal, role-specific navigation, lobbyist-only links, and responsive width checks.');
 }finally{await browser.close();}

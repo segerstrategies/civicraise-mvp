@@ -322,3 +322,35 @@ body:has(.workspace-header) main:not(:has(.landing)) .btn {font-size:13px;min-he
  .bill-panel-link strong{font-size:14px}.bill-panel-link small{font-size:11px}
  .bill-extra-panel{padding:12px}.bill-review-next{padding:0 15px 17px}.bill-review-next>a{width:100%;justify-content:center}
 }
+
+/* Touch-first bill review. The swipe target excludes detail/news links and buttons. */
+.bill-swipe-review{min-width:0;display:grid;gap:13px}
+.bill-swipe-hints{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 0;font-size:12px;font-weight:700}
+.bill-swipe-hints>span{display:inline-flex;align-items:center;gap:4px;min-width:0;color:#a34448}
+.bill-swipe-hints>span:last-child{color:#2d7450;text-align:right}
+.bill-swipe-hints>span svg{flex-shrink:0}
+.bill-swipe-stage{position:relative;overflow:hidden;isolation:isolate;min-width:0;border:1px solid #dce6dd;border-radius:12px;background:#f4f7f4}
+.bill-swipe-surface{position:relative;z-index:1;padding:19px 20px 13px;background:#fff;border-radius:11px;touch-action:pan-y pinch-zoom;will-change:transform;transition:transform .19s ease-out;min-width:0}
+.bill-swipe-stage[data-swipe-dragging=true] .bill-swipe-surface{transition:none;user-select:none}
+.bill-swipe-surface>h2{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:clamp(25px,3.3vw,38px)!important;letter-spacing:-.045em;line-height:1.2;max-width:800px;margin:12px 0 14px!important;color:#203c30;overflow-wrap:anywhere}
+.bill-swipe-affordance{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:14px;color:#267049;background:#d8efdf;opacity:0;pointer-events:none;transition:opacity .15s ease}
+.bill-swipe-stage[data-swipe-direction=SUPPORT] .bill-swipe-affordance{opacity:1}
+.bill-swipe-stage[data-swipe-direction=OPPOSE] .bill-swipe-affordance{opacity:1;align-items:flex-end;background:#f6dada;color:#a13a3e}
+.bill-swipe-affordance strong{font-size:13px}
+.bill-swipe-choices .bill-position-buttons button{min-height:75px}
+.bill-swipe-choices .bill-choice-oppose{border-color:#e3b8ba;background:#fff8f8;color:#a13a3e}
+.bill-swipe-choices .bill-choice-support{border-color:#abd7b8;background:#f2faf4;color:#277348}
+.bill-swipe-choices .bill-choice-oppose[aria-pressed=true]{background:#fcebea;border-color:#c9797b;color:#982d31}
+.bill-swipe-choices .bill-choice-support[aria-pressed=true]{background:#e4f2e8;border-color:#68a67d;color:#256344}
+.bill-swipe-review+.bill-review-actions{margin-top:15px}
+.bill-swipe-drag-word{display:none}
+@media(pointer:fine){.bill-swipe-touch-word{display:none}.bill-swipe-drag-word{display:inline}.bill-swipe-surface{cursor:grab}.bill-swipe-stage[data-swipe-dragging=true] .bill-swipe-surface{cursor:grabbing}}
+@media(any-pointer:coarse){.bill-swipe-touch-word{display:inline}.bill-swipe-drag-word{display:none}}
+@media(max-width:650px){
+ .bill-swipe-hints{font-size:11px;gap:4px}
+ .bill-swipe-surface{padding:13px 12px 7px}
+ .bill-swipe-surface>h2{font-size:clamp(25px,6.7vw,31px)!important;margin:9px 0 12px!important}
+ .bill-swipe-choices .bill-position-buttons button{min-height:64px}
+ .bill-swipe-review+.bill-review-actions{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){.bill-swipe-surface,.bill-swipe-affordance{transition:none!important}}
