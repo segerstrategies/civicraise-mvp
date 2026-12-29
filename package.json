@@ -11,7 +11,8 @@
     "test:congress": "node --test tests/congress.test.mjs",
     "test:deadlines": "node --test tests/deadlines.test.mjs tests/submissions.test.mjs",
     "test:demo-proposals": "node --test tests/demo-proposals.test.mjs tests/demo-marketplace.test.mjs tests/demo-runner.test.mjs",
-    "test:db": "bash scripts/test-db.sh"
+    "test:db": "bash scripts/test-db.sh",
+    "test:auth": "node --test tests/oauth.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
