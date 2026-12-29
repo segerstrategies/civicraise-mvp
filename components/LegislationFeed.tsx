@@ -50,18 +50,18 @@ export default function LegislationFeed({ legislation, userId, interests, initia
   if (!legislation.length) return <div className="card"><h2>Issue-based legislation is coming soon</h2><p className="muted">The feed is maintained independently from campaigns. You can still propose a campaign about an issue you care about.</p><Link className="btn primary" href="/campaigns/propose">Propose a campaign</Link></div>;
 
   return <>
-    <div className="notice"><strong>Your choices stay private to your account.</strong> A response is saved privately so you can change or remove it later. It is separate from pledges and ratification votes.</div>
+    <p className="form-help">Positions are private, editable, and separate from pledges and campaign reviews.</p>
     <p className="muted">{interests.length ? `Bills matching your saved interests appear first: ${interests.join(', ')}.` : 'Choose issue areas in your profile to see matching bills first.'} <Link href="/profile">Update interests</Link></p>
     <p className="form-help">Bills and issue areas are curated. When available, the latest action is refreshed from Congress.gov; check the official bill page for full details.</p>
     {!userId && <div className="notice">Sign in to save a private position. <Link href="/auth">Sign in</Link></div>}
     {message && <p role="status" aria-live="polite" className="muted">{message}</p>}
     <label className="issue-filter">Browse by issue area<select value={issueFilter} onChange={(event) => setIssueFilter(event.target.value)}><option>All issues</option>{issueAreas.map((area) => <option key={area}>{area}</option>)}</select></label>
-    <div className="grid two">
+    <div className="bill-list">
       {visibleLegislation.map((item) => {
         const current = stances[normalizeBill(item.bill_code)];
         const isBusy = busyBill === item.bill_code;
         const proposalHref = `/campaigns/propose?${new URLSearchParams({ bill: item.bill_code, title: item.title, objective: item.summary, source: item.source_url, issue_areas: item.issue_areas.join('|') }).toString()}`;
-        return <article className="card legislation-card" key={item.bill_code}>
+        return <article className="card legislation-card bill-row" key={item.bill_code}>
           <div className="eyebrow">{item.bill_code}{!item.congress_live && ` · Last recorded: ${item.bill_status}`}</div><h2>{item.title}</h2><p className="muted">{item.summary}</p>
           {item.issue_areas.length > 0 && <p className="issue-tags">{item.issue_areas.map((area) => <span key={area}>{area}</span>)}</p>}
           {item.latest_action && <p className="muted"><strong>Latest action:</strong> {item.latest_action}</p>}
@@ -70,12 +70,12 @@ export default function LegislationFeed({ legislation, userId, interests, initia
             <button type="button" className={current === 'SUPPORT' ? 'btn primary' : 'btn'} aria-pressed={current === 'SUPPORT'} disabled={!userId || isBusy} onClick={() => void saveStance(item.bill_code, 'SUPPORT')}>Support</button>
             <button type="button" className={current === 'OPPOSE' ? 'btn primary' : 'btn'} aria-pressed={current === 'OPPOSE'} disabled={!userId || isBusy} onClick={() => void saveStance(item.bill_code, 'OPPOSE')}>Oppose</button>
             {current && <button type="button" className="btn" disabled={isBusy} onClick={() => void saveStance(item.bill_code, null)}>Clear response</button>}
-            <Link className="btn" href={proposalHref}>Start a campaign about this bill</Link><a className="btn" href={item.source_url} target="_blank" rel="noreferrer">Official bill page</a>
+            <Link className="workspace-text-link" href={proposalHref}>Start a campaign about this bill</Link><a className="workspace-text-link" href={item.source_url} target="_blank" rel="noreferrer">Official bill page</a>
           </div>
           {current && <p className="muted">Your saved position: <strong>{current.toLowerCase()}</strong></p>}
         </article>;
       })}
     </div>
-    <div className="actions"><Link className="btn" href="/campaigns/propose">Propose a new campaign</Link></div>
+    
   </>;
 }

@@ -1,0 +1,155 @@
+/* Product workspace: compact navigation and content-first screens.
+   Deliberately scoped to signed-in app chrome; auth and marketing retain their design. */
+:root {
+  --workspace-accent:#285f50;
+  --workspace-ink:#1b302b;
+  --workspace-line:#dce7e0;
+  --workspace-surface:#ffffff;
+}
+header.workspace-header {
+  position:sticky; top:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:none; align-items:center; gap:24px; min-height:65px;
+  padding:0 max(24px,calc((100vw - 1220px)/2)); border-bottom:1px solid var(--workspace-line);
+  background:rgba(255,255,255,.98); box-shadow:none; z-index:15;
+}
+.workspace-header .brand {
+  grid-area:auto; font-size:18px; font-weight:850; letter-spacing:-.055em; padding:10px 0;
+  color:#213e35; white-space:nowrap;
+}
+.workspace-header .brand span {color:#4d826b}
+.workspace-test-mode {
+  color:#4e625b; font-size:11px; font-weight:650; white-space:nowrap;
+  border:1px solid #d9e5dc; background:#f3f7f4; padding:6px 10px; border-radius:6px;
+}
+.workspace-navigation {position:relative; min-width:0; display:flex; justify-content:center}
+.workspace-primary {display:flex; gap:4px; align-items:center; color:#5d6f66}
+.workspace-nav-link {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px;
+  color:#50645a; background:none; border:1px solid transparent; border-radius:8px;
+  padding:10px 13px; font:600 13px/1.2 Inter,system-ui,sans-serif;
+  cursor:pointer; text-decoration:none; white-space:nowrap;
+}
+.workspace-nav-link svg {flex-shrink:0}
+.workspace-nav-link:hover {background:#f1f5f2;color:#264c3e}
+.workspace-nav-link.selected {background:#e7f0e9;color:#235744;font-weight:750}
+.workspace-more {
+  position:absolute; top:calc(100% + 12px); right:0; width:min(295px,calc(100vw - 36px));
+  background:#fff; border:1px solid var(--workspace-line); border-radius:13px;
+  box-shadow:0 14px 40px rgba(28,56,42,.16); padding:9px; z-index:16;
+  max-height:calc(100dvh - 90px); overflow:auto;
+}
+.workspace-more[hidden]{display:none!important}
+.workspace-menu-section {padding:6px 5px}
+.workspace-menu-section+.workspace-menu-section {border-top:1px solid var(--workspace-line)}
+.workspace-menu-heading {color:#74847a;font-size:11px;font-weight:700;padding:8px 10px 5px}
+.workspace-menu-section>a,.workspace-account .link-button,.workspace-account .btn {
+  display:flex; align-items:center; min-height:40px; text-decoration:none; font-size:14px;
+  padding:9px 10px; color:#243d32; border:0; background:transparent; border-radius:7px;
+  text-align:left; font-weight:600; width:100%;
+}
+.workspace-menu-section>a:hover,.workspace-account .link-button:hover {background:#edf4ef}
+.workspace-account .session {display:block; max-width:100%; padding:4px 10px;overflow-wrap:anywhere;white-space:normal;color:#738178}
+.workspace-account .session[role=alert] {color:#9a3c27}
+/* Reduce decorative hero panels and duplicated button bars inside the app. */
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) {max-width:1160px;padding:28px 28px 64px}
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) .interior-intro {
+  padding:2px 0 16px; background:transparent; border:0; border-bottom:1px solid var(--workspace-line);
+  border-radius:0; margin:0 0 20px; overflow:visible;
+}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro:after {display:none}
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) h1 {
+  font-family:Inter,system-ui,-apple-system,sans-serif;letter-spacing:-.04em;
+  font-weight:760; color:var(--workspace-ink);font-size:clamp(27px,3.1vw,39px);line-height:1.15;
+  margin:6px 0 10px;overflow-wrap:anywhere;
+}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro>p {color:#586b60;line-height:1.5;max-width:800px}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro .actions {margin-top:14px;gap:10px}
+body:has(.workspace-header) main:not(:has(.landing)) .card {
+  box-shadow:none; border:1px solid var(--workspace-line); border-radius:10px;padding:18px;
+}
+body:has(.workspace-header) main:not(:has(.landing)) .card h2 {font-size:19px;line-height:1.35;letter-spacing:-.02em;margin-bottom:10px}
+body:has(.workspace-header) main:not(:has(.landing)) .card h3 {font-size:16px}
+body:has(.workspace-header) main:not(:has(.landing)) .actions {margin-top:16px;align-items:center}
+body:has(.workspace-header) main:not(:has(.landing)) .btn {font-size:13px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:10px 15px}
+.workspace-text-link {color:var(--workspace-accent);font-size:13px;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+.workspace-text-link:hover {text-decoration:underline}
+.overview-shortcuts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.overview-feature {display:flex;flex-direction:column;gap:7px;min-height:142px;
+  padding:18px;background:#fff;border:1px solid var(--workspace-line);border-radius:11px;text-decoration:none;color:var(--workspace-ink)}
+.overview-feature:first-child {background:#e7f0e9;border-color:#ccdfd0}
+.overview-feature:hover {border-color:#79a38b}
+.overview-feature>span {font-size:12px;font-weight:650;color:#587263}
+.overview-feature strong {font-size:20px;letter-spacing:-.45px}
+.overview-feature small {font-size:13px;color:#65776a;line-height:1.5}
+.overview-metrics {gap:12px}
+.overview-metrics .card {padding:14px 18px!important;min-height:90px}
+.overview-metrics .metric {font-size:27px}
+.overview-metrics .card p {margin:3px 0 0;font-size:13px}
+.overview-metrics .card .btn {margin-top:8px}
+.overview-activity table {font-size:14px}
+.legislation-workspace {min-width:0}
+.legislation-tabs {display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--workspace-line);padding:0 0 8px;margin-bottom:18px;flex-wrap:wrap}
+.legislation-tabs>a,.legislation-more summary {
+  display:flex; align-items:center; gap:7px; color:#465e52;text-decoration:none;
+  font-size:13px;font-weight:650; padding:9px 12px; min-height:40px; border-radius:7px;white-space:nowrap;
+}
+.legislation-tabs>a[aria-current=page] {color:#245943;background:#e4efe7}
+.legislation-tabs>a:hover,.legislation-more summary:hover {background:#eef4ef}
+.legislation-more {position:relative}
+.legislation-more summary {cursor:pointer;list-style:none}
+.legislation-more summary::-webkit-details-marker {display:none}
+.legislation-more>div {position:absolute;top:calc(100% + 4px);left:0;z-index:4;display:grid;width:max-content;max-width:calc(100vw - 32px);background:#fff;border:1px solid var(--workspace-line);border-radius:9px;padding:6px;box-shadow:0 8px 20px rgba(28,56,42,.12)}
+.legislation-more>div a {display:flex;align-items:center;gap:8px;color:#284b3b;text-decoration:none;font-size:13px;font-weight:650;padding:10px;min-height:42px;border-radius:6px}
+.legislation-more>div a:hover {background:#eef4ef}
+.legislation-workspace .legislation-filter-bar {display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.legislation-filter-bar label {flex:1 1 220px;min-width:0}
+.legislation-filter-bar label:has(input[name=q]) {flex:2 1 260px}
+.legislation-filter-bar label input,.legislation-filter-bar label select {width:100%;min-height:42px}
+.legislation-filter-bar button {flex:0 0 auto}
+.bill-list {display:flex;flex-direction:column;gap:0;border:1px solid var(--workspace-line);border-radius:10px;overflow:hidden;background:#fff}
+.legislation-workspace .bill-list .bill-row {border:none!important;border-radius:0!important;padding:18px 20px!important;box-shadow:none!important;min-width:0}
+.legislation-workspace .bill-list .bill-row+.bill-row {border-top:1px solid var(--workspace-line)!important}
+.bill-row .eyebrow {font-size:11px;letter-spacing:.06em!important;color:#668071!important}
+.bill-row h2 {margin:5px 0 7px!important;font-size:19px!important;font-weight:730}
+.bill-row h2 a {color:#173b2e;text-decoration:none}
+.bill-row h2 a:hover {text-decoration:underline}
+.bill-row p {font-size:14px;line-height:1.5;margin:5px 0}
+.bill-row .bill-latest {color:#52665a}
+.bill-row .bill-stage {font-size:11px;display:inline-block;background:#edf4ee;color:#496a55;padding:4px 8px;border-radius:5px}
+.bill-row .actions {gap:12px;margin-top:7px!important}
+.bill-row .actions .btn {min-height:39px!important}
+.legislation-workspace>article.card,.legislation-workspace>section.card {margin-bottom:12px}
+@media(max-width:900px){
+  header.workspace-header {display:grid;grid-template-columns:1fr auto;grid-template-areas:none;gap:6px;min-height:56px;padding:0 16px}
+  .workspace-navigation {position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -3px 16px rgba(20,45,34,.07);border-top:1px solid var(--workspace-line);padding:0 5px env(safe-area-inset-bottom);display:block;z-index:18}
+  .workspace-primary {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px}
+  .workspace-nav-link {display:flex;flex-direction:column;gap:5px;min-height:62px;padding:7px 2px 5px;white-space:normal;text-align:center;font-size:clamp(9px,2.4vw,11px);line-height:1.1;border:none;border-radius:7px}
+  .workspace-nav-link.selected {box-shadow:inset 0 3px 0 #3e7a60;background:#eaf2ec}
+  .workspace-nav-link svg {width:20px;height:20px}
+  .workspace-nav-link span {overflow-wrap:anywhere}
+  .workspace-more {position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));top:auto;left:auto;right:10px;width:min(330px,calc(100vw - 20px));max-height:calc(100dvh - 135px)}
+  .workspace-test-mode {font-size:10px;padding:5px 7px}
+  body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) {padding:18px 14px calc(100px + env(safe-area-inset-bottom))}
+  body:has(.workspace-header) main:has(.landing) {padding-bottom:100px}
+  body:has(.workspace-header) .civic-guide {margin-bottom:calc(90px + env(safe-area-inset-bottom));}
+  .overview-shortcuts {gap:10px;grid-template-columns:1fr}
+  .overview-feature {min-height:0;padding:14px;gap:3px}
+  .overview-feature strong {font-size:18px}
+  .overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .overview-metrics .card:last-child {grid-column:1/-1}
+  .overview-metrics .card .btn {min-height:44px}
+  .legislation-tabs {gap:3px;padding-bottom:6px;margin-bottom:12px}
+  .legislation-tabs>a,.legislation-more summary {padding:8px 9px;font-size:12px;min-height:42px}
+  .legislation-more>div {left:auto;right:0}
+  .legislation-workspace .legislation-filter-bar {gap:10px;padding:12px!important}
+  .legislation-filter-bar label,.legislation-filter-bar label:has(input[name=q]) {flex:1 1 100%}
+  .legislation-filter-bar button {flex:1 1 100%;min-height:44px!important}
+  .legislation-workspace .bill-list .bill-row {padding:14px!important}
+  .bill-row .actions {gap:8px}
+  .bill-row .actions .btn {min-height:44px!important}
+  .workspace-text-link {min-height:44px}
+}
+@media(max-width:360px){.workspace-nav-link {font-size:9px}.legislation-tabs>a,.legislation-more summary{padding:8px 7px}}
+
+@media(max-width:900px){.legislation-more[open]{flex:1 1 100%}.legislation-more>div{position:static;width:100%;box-shadow:none;margin-top:4px}}
+.admin-section-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;margin-bottom:14px;border-bottom:1px solid var(--workspace-line)}.admin-section-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border-radius:7px;background:#eaf1ec;color:#285443;text-decoration:none;font-size:13px;font-weight:650}.admin-section-nav a:hover{background:#dceade}.admin-section-target{scroll-margin-top:88px}.admin-quicklinks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.admin-quicklinks .btn{flex:0 0 auto}.admin-stage-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}@media(max-width:900px){.admin-stage-grid{grid-template-columns:1fr}.admin-section-target{scroll-margin-top:72px}.admin-section-nav a{min-height:44px}}

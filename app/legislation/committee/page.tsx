@@ -8,10 +8,9 @@ export default async function CommitteeLegislationPage({ searchParams }: {
   const result = await fetchCommitteePage(process.env.CONGRESS_API_KEY, params.page);
   return <>
     <div className="interior-intro">
-      <div className="eyebrow">LEGISLATION · COMMITTEE WATCH</div>
       <h1>Outstanding legislation in committee</h1>
       <p className="muted">Browse current-Congress bills and resolutions whose latest recorded action indicates a referral, hearing, markup or decision to report. Browse later source pages for additional matches, including older referrals.</p>
-      <div className="actions"><Link className="btn" href="/legislation">Back to curated legislation</Link></div>
+      
     </div>
     <div className="notice">
       <strong>Scope: Congress {result.congress}.</strong> This is a source-based discovery view, not a complete inventory of pending referrals. The latest action may not capture every committee assignment or subsequent development; check the official action history. Bills ordered reported are shown separately from referrals. No bills are automatically added to the curated advocacy catalog.
@@ -23,8 +22,8 @@ export default async function CommitteeLegislationPage({ searchParams }: {
     </div> : <>
       <p className="muted">Source page {result.page}: {result.scanned} measures checked; {result.matches.length} committee-action matches on this page. Matches are ordered oldest action first within the page. Results may change between refreshes.</p>
       {!result.matches.length && <div className="card"><h2>No matching latest actions on this source page</h2><p className="muted">Other pages or the full action histories may contain pending legislation.</p></div>}
-      <div className="grid two">
-        {result.matches.map((item) => <article key={item.id} className="card legislation-card">
+      <div className="bill-list">
+        {result.matches.map((item) => <article key={item.id} className="card legislation-card bill-row">
           <div className="eyebrow">{item.code} · {item.stage}</div>
           <h2>{item.title}</h2>
           <p className="muted"><strong>Latest recorded action ({item.actionDate}):</strong> {item.latestAction}</p>

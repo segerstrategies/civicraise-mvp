@@ -223,12 +223,11 @@ export default function LobbyistDashboard() {
 
   return (
     <>
-      <div className="interior-intro"><div className="eyebrow">ADVOCATE WORKSPACE</div>
-      <h1>Lobbyist dashboard</h1>
+      <div className="interior-intro"><h1>Lobbyist dashboard</h1>
       <p className="muted">
         {profile?.firm_name || user?.email || 'Your firm'}
         {' · '}Verification: {loading ? 'loading…' : profileError ? 'unavailable' : profile?.verification_status || 'profile not started'}
-      </p><div className="actions"><Link className="btn" href="/messages">Campaign messages</Link><Link className="btn" href="/legislation/discover">Legislative intelligence</Link><Link className="btn" href="/feedback">Beta feedback</Link></div>
+      </p>
       </div>
       {message && <div className="notice">{message}</div>}
       {!loading && !profileError && String(profile?.verification_status || 'pending').toLowerCase() !== 'verified' && (
@@ -245,8 +244,8 @@ export default function LobbyistDashboard() {
       )}
       <div className="actions">
         <Link href="/advocate/rfps" className="btn primary">Browse open RFPs</Link>
-        <Link href="/advocate/contracts" className="btn">All contracts</Link>
-        <Link href="/advocate" className="btn">Edit profile</Link>
+        <Link href="/advocate/contracts" className="workspace-text-link">All contracts</Link>
+        <Link href="/advocate" className="workspace-text-link">Edit profile</Link>
         <button type="button" className="btn" onClick={exportBids} disabled={!bids.length}>Export bids CSV</button>
         <button type="button" className="btn" onClick={exportRfpCalendar} disabled={!openRfps.some((rfp) => rfp.deadline)}>Add deadlines to calendar</button>
       </div>

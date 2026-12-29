@@ -1,9 +1,10 @@
 import './globals.css';
+import './workspace.css';
 import { SiteHeader, SiteGuide } from '@/components/SiteChrome';
 import SiteAnalytics from '@/components/SiteAnalytics';
 
 export const metadata = {
-  title: 'CivicRaise MVP',
+  title: 'CivicRaise',
   description: 'Federal advocacy marketplace',
 };
 

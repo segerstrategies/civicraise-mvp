@@ -3,77 +3,85 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BookOpen, BriefcaseBusiness, ClipboardList, House, Menu, MessageSquare, Users, X, type LucideIcon } from 'lucide-react';
+import { createClient } from '@/lib/supabase-browser';
+import AuthControls from '@/components/AuthControls';
 
-const links = [
-  { href: '/campaigns', label: 'Campaigns' },
-  { href: '/legislation', label: 'Legislation' },
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/profile', label: 'Profile' },
-  { href: '/feedback', label: 'Feedback' },
-
-  { href: '/ratification', label: 'Ratification' },
-  { href: '/advocate/dashboard', label: 'Advocate' },
-  { href: '/admin', label: 'Admin' },
+type Destination = { href:string; label:string; icon:LucideIcon; matches?:string };
+const constituent:Destination[]=[
+  {href:'/dashboard',label:'Overview',icon:House},
+  {href:'/legislation/discover',label:'Legislation',icon:BookOpen,matches:'/legislation'},
+  {href:'/campaigns',label:'Campaigns',icon:Users,matches:'/campaigns'},
+  {href:'/messages',label:'Messages',icon:MessageSquare},
 ];
+const lobbyist:Destination[]=[
+  {href:'/advocate/dashboard',label:'Overview',icon:House},
+  {href:'/advocate/rfps',label:'Opportunities',icon:BriefcaseBusiness,matches:'/advocate/rfps'},
+  {href:'/advocate/contracts',label:'Contracts',icon:ClipboardList,matches:'/advocate/contracts'},
+  {href:'/messages',label:'Messages',icon:MessageSquare},
+];
+function active(path:string,link:Destination){
+ return path===link.href||Boolean(link.matches&&(path===link.matches||path.startsWith(link.matches+'/')))||(link.href==='/advocate/contracts'&&path.startsWith('/advocate/deliverables/'));
+}
 
-export default function Navigation() {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!open) return;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        toggleRef.current?.focus();
-      }
-    }
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
-
-  return (
-    <div className="navigation-shell">
-      <button
-        ref={toggleRef}
-        className="nav-toggle"
-        type="button"
-        aria-controls="primary-navigation"
-        aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
-      >
-        {open ? 'Close menu' : 'Menu'}
-      </button>
-      <nav
-        id="primary-navigation"
-        className="site-navigation"
-        aria-label="Main navigation"
-        data-open={open}
-      >
-        {links.map((link) => {
-          const active = pathname === link.href;
-          const inSection = (link.href === '/campaigns' && pathname.startsWith('/campaigns/'))
-            || (link.href === '/legislation' && pathname.startsWith('/legislation/'))
-            || (link.href === '/advocate/dashboard' && pathname.startsWith('/advocate/'));
-
-          return (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={active ? 'page' : inSection ? 'location' : undefined}
-              style={inSection && !active ? { color: 'var(--ink)', fontWeight: 700 } : undefined}
-              onClick={() => setOpen(false)}
-            >
-              {link.label}
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
-  );
+export default function Navigation(){
+ const pathname=usePathname();
+ const [workspace,setWorkspace]=useState<'constituent'|'lobbyist'>('constituent');
+ const [admin,setAdmin]=useState(false);
+ const [ready,setReady]=useState(false);
+ const [open,setOpen]=useState(false);
+ const toggle=useRef<HTMLButtonElement>(null),root=useRef<HTMLDivElement>(null);
+ useEffect(()=>{setOpen(false);},[pathname]);
+ useEffect(()=>{
+   let cancelled=false;
+   async function load(){
+     const sb=createClient();if(!sb){if(!cancelled)setReady(true);return;}
+     try{
+       const {data:{user},error}=await sb.auth.getUser();
+       if(error||!user)throw Error('No verified session');
+       const [profile,advocate]=await Promise.all([
+         sb.from('profiles').select('role').eq('id',user.id).maybeSingle(),
+         sb.from('advocate_profiles').select('id').eq('id',user.id).maybeSingle()
+       ]);
+       if(cancelled)return;
+       setAdmin(!profile.error&&profile.data?.role==='admin');
+       setWorkspace((!profile.error&&profile.data?.role==='advocate')||(!advocate.error&&!!advocate.data)?'lobbyist':'constituent');
+     }catch{if(!cancelled){setAdmin(false);setWorkspace('constituent');}}
+     finally{if(!cancelled)setReady(true);}
+   }
+   void load();return()=>{cancelled=true;};
+ },[pathname]);
+ useEffect(()=>{
+   if(!open)return;
+   function escape(event:KeyboardEvent){if(event.key==='Escape'){setOpen(false);toggle.current?.focus();}}
+   function outside(event:PointerEvent){if(root.current&&!root.current.contains(event.target as Node))setOpen(false);}
+   document.addEventListener('keydown',escape);document.addEventListener('pointerdown',outside);
+   return()=>{document.removeEventListener('keydown',escape);document.removeEventListener('pointerdown',outside);};
+ },[open]);
+ const links=workspace==='lobbyist'?lobbyist:constituent;
+ const moreActive=pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
+ return <div className="workspace-navigation" ref={root}>
+   <nav className="workspace-primary" aria-label="Main navigation">
+     {links.map(link=>{const Icon=link.icon;const selected=active(pathname,link);return <Link key={link.href} href={link.href} className={selected?'workspace-nav-link selected':'workspace-nav-link'} aria-current={selected?'page':undefined} onClick={()=>setOpen(false)}><Icon size={20} strokeWidth={1.8} aria-hidden="true"/><span>{link.label}</span></Link>;})}
+     <button type="button" ref={toggle} aria-controls="workspace-more" aria-expanded={open} className={'workspace-nav-link workspace-more-toggle'+(moreActive?' selected':'')} onClick={()=>setOpen(v=>!v)}>{open?<X size={20} aria-hidden="true"/>:<Menu size={20} aria-hidden="true"/>}<span>More</span></button>
+   </nav>
+   <div id="workspace-more" className="workspace-more" hidden={!open}>
+     <div className="workspace-menu-section">
+       <div className="workspace-menu-heading">{workspace==='lobbyist'?'Your workspace':'Your activity'}</div>
+       {workspace==='lobbyist'&&<><Link href="/legislation/discover">Legislation</Link><Link href="/campaigns">Campaigns</Link><Link href="/advocate">Lobbyist profile</Link></>}
+       <Link href="/legislation/watchlist">Saved bills & briefing</Link>
+       <Link href="/ratification">Campaign reviews</Link>
+       {ready&&workspace==='constituent'&&<Link href="/advocate">Lobbyist registration</Link>}
+       {admin&&<Link href="/admin">Administration</Link>}
+       {admin&&workspace!=='lobbyist'&&<Link href="/advocate/dashboard">Lobbyist workspace</Link>}
+     </div>
+     <div className="workspace-menu-section">
+       <div className="workspace-menu-heading">Account</div>
+       <Link href="/profile">My profile</Link>
+       <Link href="/feedback">Help & feedback</Link>
+       <Link href="/demo">Product guide</Link>
+       <div className="workspace-account"><AuthControls/></div>
+     </div>
+   </div>
+ </div>;
 }
