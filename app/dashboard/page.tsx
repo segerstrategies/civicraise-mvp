@@ -30,7 +30,8 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  ]);
  const interests:string[]=Array.isArray(profile.data?.interest_areas)?profile.data.interest_areas.filter((x:unknown):x is string=>typeof x==='string'):[];
  const lobbyist=profile.data?.role==='advocate'||!!advocate.data;
- const role=profile.error||advocate.error?'unknown':profile.data?.role==='admin'?'admin':lobbyist?'lobbyist':profile.data?.role==='citizen'?'citizen':'unknown';
+ const role=profile.error?'unknown':profile.data?.role==='admin'?'admin':advocate.error?'unknown':lobbyist?'lobbyist':profile.data?.role==='citizen'?'citizen':'unknown';
+ const canSavePosition=role==='citizen'||role==='admin';
  const curated:Story[]=(curatedResult.data||[]).flatMap(row=>{
   const id=congressBillPath(row.source_url||'');
   if(!validBillId(id))return [];
@@ -85,7 +86,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const previous=href(view,sliced.page>1?sourcePage:Math.max(1,sourcePage-1),sliced.page>1?sliced.page-1:999,query,'','',measureType);
  const next=href(view,sliced.page<sliced.total?sourcePage:sourcePage+1,sliced.page<sliced.total?sliced.page+1:1,query,'','',measureType);
  const story=sliced.items[0];
- const stanceResult=role==='citizen'&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
+ const stanceResult=canSavePosition&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
  const billContent=story?<>
     <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Stored · not live':story.stage==='See official action'?'Official record':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>
     <h2>{story.title}</h2>
@@ -113,7 +114,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
     {canNext?<Link href={next} prefetch={false} aria-label="Next bill"><span>Next bill</span> <ChevronRight size={21}/></Link>:<span className="bill-nav-disabled"><span>Next bill</span> <ChevronRight size={21}/></span>}
    </nav>
    <article className="bill-review-story">
-    {role==='citizen'?<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error} nextHref={canNext&&panel!=='supporters'&&panel!=='opponents'?next:null} refreshOnSave={panel==='supporters'||panel==='opponents'}>{billContent}</FeedStoryActions>:billContent}
+    {canSavePosition?<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error} nextHref={canNext&&panel!=='supporters'&&panel!=='opponents'?next:null} refreshOnSave={panel==='supporters'||panel==='opponents'}>{billContent}</FeedStoryActions>:billContent}
     <div className="bill-review-actions">
      {role==='lobbyist'&&<section className="bill-choice-group" aria-label="Lobbyist bill tracking"><div className="bill-choice-heading"><h3>Track this bill</h3><span>Private watchlist</span></div>{!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))?<WatchButton key={story.id} bill={story} userId={user.id} initial={watchedIds.has(story.id)} refreshOnChange compact/>:<p>Tracking is unavailable for this record.</p>}</section>}
      {role==='admin'&&<section className="bill-choice-group"><div className="bill-choice-heading"><h3>Administration</h3></div><Link className="btn" href="/admin">Open admin workspace</Link></section>}

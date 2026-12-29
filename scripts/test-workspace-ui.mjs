@@ -79,6 +79,7 @@ try{
   const positionTargets=await story.getByRole('group',{name:'Choose your position'}).getByRole('button').evaluateAll(buttons=>buttons.map(b=>({height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width})));
   assert(positionTargets.every(b=>b.height>=44&&b.width>=44),JSON.stringify(positionTargets));
   if(width===375){await page.setViewportSize({width:320,height:750});await viewportCheck(page);await page.screenshot({path:'qa-results/workspace-ui/recipient-320.png'});await page.setViewportSize({width,height:900});}
+  await story.getByRole('region',{name:'Sponsored placements'}).getByText('Synthetic paid placement',{exact:true}).waitFor();
   await story.getByRole('button',{name:'Support',exact:true}).click();
   await story.getByRole('button',{name:'Support',exact:true,pressed:true}).waitFor();
   const stance=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',fixtureCode).single();assert.ifError(stance.error);assert.equal(stance.data.stance,'SUPPORT');
@@ -92,6 +93,7 @@ try{
   page.once('dialog',d=>d.accept());await supporterBoard.getByRole('button',{name:'Delete message'}).click();await supporterBoard.getByText('No community messages yet.').waitFor();
   await story.getByRole('link',{name:/What opponents are saying/}).click();
   const oppositionBoard=story.getByRole('region',{name:'What opponents are saying'});await oppositionBoard.waitFor();
+  await oppositionBoard.getByText('No sponsored placements for this side yet.').waitFor();
   await oppositionBoard.getByText('No community messages yet.').waitFor();assert.equal(await oppositionBoard.getByRole('button',{name:'Post message'}).count(),0);assert.equal(await oppositionBoard.getByText('Synthetic paid placement',{exact:true}).count(),0);
   await viewportCheck(page);await page.screenshot({path:'qa-results/workspace-ui/discussion-'+width+'.png'});
   await oppositionBoard.getByRole('link',{name:'Close',exact:true}).click();
@@ -186,6 +188,7 @@ try{
  await a.page.screenshot({path:'qa-results/workspace-ui/lobbyist-390.png'});
  await a.context.close();
  const admin=await fixture('admin');
+ const adminAdvocate=await service.from('advocate_profiles').insert({id:admin.id,firm_name:'QA Admin dual profile',verification_status:'pending'});assert.ifError(adminAdvocate.error);
  const b=await signIn(admin,'/admin',1280);
  const nav=await navCheck(b.page,['Feed','Campaigns','Watchlist','Messages']);
  await b.page.getByRole('navigation',{name:'Administration sections'}).waitFor();
@@ -193,6 +196,22 @@ try{
  await b.page.getByRole('link',{name:'Administration',exact:true}).waitFor();
  await b.page.keyboard.press('Escape');
  await b.page.screenshot({path:'qa-results/workspace-ui/admin-1280.png'});
+ await b.page.goto(BASE+'/dashboard?view=latest&q='+encodeURIComponent(fixtureCode));
+ const adminStory=b.page.locator('.bill-review-story').filter({has:b.page.getByRole('heading',{name:'QA Feed Workspace Bill',exact:true})});
+ await adminStory.getByRole('button',{name:'Support',exact:true}).click();
+ await adminStory.getByRole('button',{name:'Support',exact:true,pressed:true}).waitFor();
+ const adminStance=await service.from('legislation_stances').select('stance').eq('user_id',admin.id).eq('bill_code',fixtureCode).single();assert.ifError(adminStance.error);assert.equal(adminStance.data.stance,'SUPPORT');
+ await adminStory.getByRole('region',{name:'Sponsored placements'}).waitFor();
+ await adminStory.getByRole('link',{name:'Manage sponsor placements',exact:true}).waitFor();
+ await adminStory.getByRole('link',{name:/What supporters are saying/}).click();
+ const adminBoard=adminStory.getByRole('region',{name:'What supporters are saying'});await adminBoard.waitFor();
+ await adminBoard.getByText('Administrator preview.',{exact:false}).waitFor();
+ assert.equal(await adminBoard.getByRole('button',{name:'Post message'}).count(),0);
+ await adminBoard.getByRole('link',{name:'Close',exact:true}).click();
+ await adminStory.getByRole('button',{name:'Oppose',exact:true}).click();
+ await adminStory.getByRole('button',{name:'Oppose',exact:true,pressed:true}).waitFor();
+ const adminOppose=await service.from('legislation_stances').select('stance').eq('user_id',admin.id).eq('bill_code',fixtureCode).single();assert.ifError(adminOppose.error);assert.equal(adminOppose.data.stance,'OPPOSE');
+ await viewportCheck(b.page);
  await b.context.close();
  console.log('Voter-first responsive layout and role separation verified. Workspace QA passed: one-bill review, touchscreen swipe right/left, accidental/cancelled swipe prevention, automatic next-bill navigation, support/oppose/no opinion buttons, details/news panels, direct follow, prefilled proposal, role-specific navigation, lobbyist-only links, and responsive width checks.');
 }finally{await browser.close();}
