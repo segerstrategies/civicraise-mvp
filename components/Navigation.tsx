@@ -48,7 +48,7 @@ function WorkspaceNavigation(){
        ]);
        if(cancelled)return;
        setAdmin(!profile.error&&profile.data?.role==='admin');
-       setWorkspace((!profile.error&&profile.data?.role==='advocate')||(!advocate.error&&!!advocate.data)?'lobbyist':'constituent');
+       setWorkspace(!profile.error&&profile.data?.role==='admin'?'constituent':(!profile.error&&profile.data?.role==='advocate')||(!advocate.error&&!!advocate.data)?'lobbyist':'constituent');
      }catch{if(!cancelled){setAdmin(false);setWorkspace('constituent');}}
      finally{if(!cancelled)setReady(true);}
    }
@@ -71,16 +71,14 @@ function WorkspaceNavigation(){
    <div id="workspace-more" className="workspace-more" hidden={!open}>
      <div className="workspace-menu-section">
        <div className="workspace-menu-heading">{workspace==='lobbyist'?'Your workspace':'Your activity'}</div>
-       {workspace==='lobbyist'&&<><Link href="/advocate/dashboard">Lobbyist dashboard</Link><Link href="/campaigns">Campaigns</Link><Link href="/advocate">Lobbyist profile</Link></>}
+       {ready&&workspace==='lobbyist'&&<><Link href="/advocate/dashboard">Lobbyist dashboard</Link><Link href="/advocate">Lobbyist profile</Link></>}
        {workspace==='lobbyist'?<Link href="/dashboard?view=following" onClick={()=>setOpen(false)}>Saved bills &amp; briefing</Link>:<Link href="/dashboard/activity">My activity</Link>}
        <Link href="/legislation/meetings">Committee calendar</Link>
        <Link href="/legislation/members">Members &amp; votes</Link>
-       <Link href="/legislation">Curated legislation</Link>
+       <Link href="/dashboard?view=latest" onClick={()=>setOpen(false)}>All legislation</Link>
        <Link href="/onboarding">Issue preferences</Link>
-       <Link href="/ratification">Campaign reviews</Link>
-       {ready&&workspace==='constituent'&&<Link href="/advocate">Lobbyist registration</Link>}
+       {ready&&workspace==='constituent'&&<Link href="/ratification">Campaign reviews</Link>}
        {admin&&<Link href="/admin">Administration</Link>}
-       {admin&&workspace!=='lobbyist'&&<Link href="/advocate/dashboard">Lobbyist workspace</Link>}
      </div>
      <div className="workspace-menu-section">
        <div className="workspace-menu-heading">Account</div>

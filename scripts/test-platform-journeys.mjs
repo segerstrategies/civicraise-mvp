@@ -274,9 +274,12 @@ try {
   });
 
   await step('stance', 'Citizen', 'Record and update a private legislation stance', ['citizen-login'], async () => {
-    const p = await visit('Citizen','/legislation', q => q.getByRole('button',{name:'Support',exact:true}).first());
+    const y=new Date().getUTCFullYear();let sy=y%2?y:y-1;if(Date.now()<Date.UTC(sy,0,3,17))sy-=2;
+    const cg=119+(sy-2025)/2,suffix=cg%100>=11&&cg%100<=13?'th':({1:'st',2:'nd',3:'rd'}[cg%10]||'th'),qaCode='H.R. 9999998';
+    const seeded=await service.from('legislation_items').insert({bill_code:qaCode,title:'QA Journey Bill',summary:'Local test only.',issue_areas:['Education'],source_url:'https://www.congress.gov/bill/'+cg+suffix+'-congress/house-bill/9999998',bill_status:'Introduced',latest_action:new Date().toISOString().slice(0,10)+': Referred to committee.',verified_at:new Date().toISOString().slice(0,10),published:true});assert.ifError(seeded.error);
+    const p = await visit('Citizen','/dashboard?view=latest&q='+encodeURIComponent(qaCode), q => q.getByRole('button',{name:'Support',exact:true}).first());
     await p.getByRole('button',{name:'Support',exact:true}).first().click();
-    await p.getByRole('button',{name:'Clear response',exact:true}).first().waitFor();
+    await p.getByRole('button',{name:'Support',exact:true,pressed:true}).first().waitFor();
     const changes = await rows('legislation_stances','user_id',users.Citizen.id);
     assert.equal(changes.length,1); assert.equal(changes[0].stance,'SUPPORT');
     await p.getByRole('button',{name:'Oppose',exact:true}).first().click();

@@ -233,3 +233,92 @@ body:has(.workspace-header) main:not(:has(.landing)) .btn {font-size:13px;min-he
  .briefing-pagination{grid-template-columns:1fr auto 1fr;font-size:11px}
 }
 @media(max-width:360px){.briefing-search input:not([type=hidden]){font-size:14px}.briefing-tabs a{font-size:12px}.feed-story-links>a,.feed-watch{font-size:12px;padding:8px 6px}}
+
+/* Focused bill review: the record takes the screen, not a multi-card feed. */
+.bill-review-workspace{max-width:900px;margin:0 auto;min-width:0;color:var(--workspace-ink)}
+.bill-review-header-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.bill-review-header-top h1{font-size:clamp(23px,3vw,31px)!important;margin:0!important;line-height:1.15}
+.bill-review-header .briefing-search{margin-bottom:6px}
+.bill-review-header .briefing-tabs{margin-bottom:16px}
+.bill-context-link{display:flex;align-items:center;gap:12px;justify-content:flex-end;font-size:13px;color:#586f62;margin:-5px 0 12px}
+.bill-context-link a{display:inline-flex;align-items:center;gap:4px;font-weight:650;color:#315d49;text-decoration:none;min-height:34px}
+.bill-review-card{border:1px solid #d8e4da;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(31,63,44,.045);overflow:hidden;min-width:0}
+.bill-review-pagination{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:7px;padding:7px 20px;border-bottom:1px solid #e2ebe3;background:#f8faf8}
+.bill-review-pagination>a,.bill-review-pagination>.bill-nav-disabled{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:13px;font-weight:720;color:#2f6047;text-decoration:none}
+.bill-review-pagination>a:hover{text-decoration:underline}
+.bill-review-pagination>:last-child{justify-self:end}
+.bill-review-pagination .bill-nav-disabled{color:#a4afa7}
+.bill-review-count{font-size:12px;font-weight:650;color:#617669;font-variant-numeric:tabular-nums}
+.bill-review-story{padding:30px clamp(20px,4vw,45px) 22px;min-height:360px;min-width:0}
+.bill-review-story .briefing-meta{gap:7px 10px}
+.bill-review-number{font-size:14px;color:#335d46;font-weight:800}
+.bill-review-number>span{font-size:12px;color:#77897b;font-weight:550}
+.bill-review-story>h2{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:clamp(25px,3.3vw,38px)!important;letter-spacing:-.045em;line-height:1.2;max-width:800px;margin:12px 0 14px!important;color:#203c30;overflow-wrap:anywhere}
+.bill-review-summary{font-size:clamp(15px,1.7vw,18px);color:#465e50;line-height:1.6;white-space:pre-line;margin:0 0 18px;overflow-wrap:anywhere}
+.bill-review-latest{padding:12px 14px;margin:14px 0;background:#f1f5f1;border-radius:7px;border-left:3px solid #78a087;overflow-wrap:anywhere}
+.bill-review-latest>strong{font-size:12px;color:#5c7764}
+.bill-review-latest>p{font-size:14px;line-height:1.5;color:#3e5949;margin:4px 0 0}
+.bill-review-actions{display:grid;gap:16px;margin-top:22px}
+.bill-choice-group{border:1px solid #dce6df;border-radius:11px;padding:15px;background:#fff}
+.bill-choice-heading{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:12px}
+.bill-choice-heading h3{margin:0;font-size:16px;font-weight:750;color:#244737;letter-spacing:-.01em}
+.bill-choice-heading span{font-size:12px;color:#6e8474;font-weight:550}
+.bill-position-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bill-position-buttons button{padding:15px 8px;min-height:72px;border:1px solid #d6e0d7;border-radius:9px;background:#f9fbf9;color:#526a5a;font:650 15px/1.3 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.bill-position-buttons button:hover{border-color:#8cac96}
+.bill-position-buttons button:disabled{opacity:.65;cursor:not-allowed}
+.bill-position-buttons .bill-choice-support[aria-pressed=true]{color:#256344;background:#e4f2e8;border-color:#68a67d;box-shadow:inset 0 0 0 1px #68a67d}
+.bill-position-buttons .bill-choice-oppose[aria-pressed=true]{color:#982d31;background:#fcebea;border-color:#c9797b;box-shadow:inset 0 0 0 1px #c9797b}
+.bill-position-buttons .bill-choice-neutral[aria-pressed=true]{color:#46574d;background:#edf1ee;border-color:#91a49a;box-shadow:inset 0 0 0 1px #91a49a}
+.bill-choice-feedback{display:flex;align-items:center;gap:5px;font-size:12px;color:#416e51;margin:9px 0 0}
+.bill-review-panels{display:grid;gap:12px;min-width:0}
+.bill-panel-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bill-panel-link{display:flex;align-items:center;gap:11px;padding:16px 14px;min-height:74px;border-radius:10px;border:1px solid #d6e4dc;background:#f6f9f6;text-decoration:none;color:#315d49;min-width:0}
+.bill-panel-link>svg{flex-shrink:0}
+.bill-panel-link>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bill-panel-link strong{font-size:15px;line-height:1.3;color:#244c37}
+.bill-panel-link small{font-size:11px;line-height:1.35;color:#677e6e}
+.bill-panel-link:hover,.bill-panel-link.active{background:#e7f1e8;border-color:#7aa389}
+.bill-extra-panel{border:1px solid #d6e4dc;padding:18px;border-radius:10px;background:#fcfdfc;min-width:0;overflow-wrap:anywhere}
+.bill-panel-title{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #e1ebe3;padding-bottom:10px;margin-bottom:14px}
+.bill-panel-title h3{font-size:18px;line-height:1.2;letter-spacing:-.02em;margin:0;color:#264c37}
+.bill-panel-title a{font-size:13px;min-height:38px;display:flex;align-items:center;font-weight:650;color:#426a51}
+.bill-extra-panel p,.bill-extra-panel li{font-size:14px;line-height:1.6;color:#435d4d}
+.bill-extra-panel h4{font-size:14px;color:#2b523f;margin:16px 0 5px}
+.bill-long-summary{white-space:pre-line}
+.bill-summary-version,.bill-news-note{font-size:12px!important;color:#607969!important}
+.bill-detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.bill-detail-facts>div{background:#eef4ee;border:1px solid #dce6dd;border-radius:6px;padding:10px}
+.bill-detail-facts dt{font-size:12px;color:#6a8271}
+.bill-detail-facts dd{margin:4px 0 0;font-size:14px;color:#315440;font-weight:650}
+.bill-secondary-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-top:1px solid #dce6dd;padding-top:12px;margin-top:14px}
+.bill-secondary-actions>a,.bill-search-news{font-size:13px;font-weight:670;color:#315e46;display:inline-flex;align-items:center;gap:5px;min-height:42px}
+.bill-fallback{background:#f3f5f1;padding:10px 12px;border-radius:7px}
+.bill-news-list{display:grid;gap:0;margin:10px 0}
+.bill-news-item{padding:12px 0;border-top:1px solid #e0ebe2}
+.bill-news-item>p{font-size:11px!important;line-height:1.4;margin:0 0 5px!important;color:#6b8373!important}
+.bill-news-item>a{font-weight:700;line-height:1.35;font-size:16px;color:#244d36;text-decoration:none}
+.bill-news-item>a:hover{text-decoration:underline}
+.bill-news-item>a svg{display:inline;vertical-align:middle}
+.bill-review-next{padding:0 30px 26px;display:flex;justify-content:flex-end}
+.bill-review-next>a{display:inline-flex;min-height:46px;align-items:center;gap:8px;padding:10px 17px;border-radius:8px;background:#2e654a;color:white;text-decoration:none;font-size:14px;font-weight:720}
+.bill-review-next>a:hover{background:#23513b}
+.bill-review-source{font-size:12px;color:#6b7d71;line-height:1.5;margin:12px 3px}
+@media(max-width:650px){
+ .bill-review-header-top h1{font-size:24px!important}.bill-review-header-top{margin-bottom:10px}
+ .bill-review-header .briefing-tabs{margin-bottom:12px}.bill-review-card{border-radius:12px}
+ .bill-review-pagination{padding:3px 10px;gap:4px}.bill-review-pagination>a,.bill-review-pagination>.bill-nav-disabled{font-size:11px;gap:0;min-height:44px}
+ .bill-review-count{font-size:11px}
+ .bill-review-story{padding:20px 15px 15px;min-height:330px}
+ .bill-review-story>h2{font-size:clamp(25px,6.7vw,31px)!important;margin:9px 0 12px!important}
+ .bill-review-summary{font-size:15px;line-height:1.52}
+ .bill-review-number{font-size:13px}.bill-review-number>span{font-size:11px}
+ .bill-review-latest{margin:11px 0;padding:10px 11px}
+ .bill-review-actions{gap:10px;margin-top:15px}
+ .bill-choice-group{padding:11px}.bill-choice-heading{margin-bottom:9px}.bill-position-buttons{gap:6px}
+ .bill-position-buttons button{min-height:64px;padding:8px 4px;font-size:13px}
+ .bill-panel-links{grid-template-columns:1fr;gap:7px}
+ .bill-panel-link{padding:10px;min-height:60px;gap:9px}
+ .bill-panel-link strong{font-size:14px}.bill-panel-link small{font-size:11px}
+ .bill-extra-panel{padding:12px}.bill-review-next{padding:0 15px 17px}.bill-review-next>a{width:100%;justify-content:center}
+}

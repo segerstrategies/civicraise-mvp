@@ -42,3 +42,7 @@ export function exactBillId(query:string,congress:number):string|null{
 }
 export function feedPage(value:unknown){return typeof value==='string'&&/^[1-9]\d{0,2}$/.test(value)?Number(value):1;}
 export function pageSlice<T>(items:T[],value:unknown,size=12){const total=Math.max(1,Math.ceil(items.length/size));const page=Math.min(feedPage(value),total);return {items:items.slice((page-1)*size,page*size),page,total};}
+
+// Preserve the existing curated bill-code keys; full Congress-qualified identifiers
+// avoid collisions for bills that are not in the curated catalog.
+export function positionKey(story:Pick<Story,'id'|'curatedCode'>){return (story.curatedCode||story.id).trim().toUpperCase();}
