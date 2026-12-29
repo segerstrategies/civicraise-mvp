@@ -1,19 +1,14 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import './login.css';
 import { createClient } from '@/lib/supabase-browser';
+import { authErrorMessage, callbackUrl, fetchEnabledSocialProviders, safeNextPath, socialCallbackUrl, socialHandoffCookie, socialLoginAllowed, socialProviders, type SocialProvider } from '@/lib/oauth';
 
 function getSafeNextPath() {
-  const requested = new URLSearchParams(window.location.search).get('next');
-  if (!requested?.startsWith('/') || requested.startsWith('//') || requested.includes('\\')) return null;
-
-  const destination = new URL(requested, window.location.origin);
-  return destination.origin === window.location.origin && !destination.pathname.startsWith('/auth') && !destination.pathname.startsWith('/api/')
-    ? destination.pathname + destination.search + destination.hash
-    : null;
+  return safeNextPath(new URLSearchParams(window.location.search).get('next'), window.location.origin);
 }
 
 export default function Auth() {
@@ -24,10 +19,54 @@ export default function Auth() {
   const [recovery, setRecovery] = useState<'reset' | 'resend' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [enabledProviders, setEnabledProviders] = useState<SocialProvider[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    async function load() {
+      // OAuth is offered only when the hosted Auth instance reports it enabled.
+      const error = new URLSearchParams(window.location.search).get('error');
+      await Promise.resolve();
+      if (active && error) setMessage(authErrorMessage(error));
+      const providers = await fetchEnabledSocialProviders(
+        process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, controller.signal,
+      );
+      if (active) setEnabledProviders(providers);
+    }
+    void load().finally(() => window.clearTimeout(timeout));
+    return () => { active = false; controller.abort(); window.clearTimeout(timeout); };
+  }, []);
+
+  async function startSocial(provider: SocialProvider) {
+    if (isSubmitting || recovery || !socialLoginAllowed(provider, enabledProviders, acknowledged)) return;
+    setMessage('');
+    setIsSubmitting(true);
+    try {
+      const supabase = createClient();
+      if (!supabase) { setMessage('CivicRaise is not connected to its account service. Try again later.'); setIsSubmitting(false); return; }
+      document.cookie = socialHandoffCookie(window.location.origin, getSafeNextPath());
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: socialCallbackUrl(window.location.origin) },
+      });
+      if (error) {
+        setMessage('Social sign-in is unavailable. Please try again or sign in with email.');
+        setIsSubmitting(false);
+      }
+      // The Supabase browser client navigates to the provider with PKCE.
+    } catch {
+      setMessage('Unable to start social sign-in. Try again or sign in with email.');
+      setIsSubmitting(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
+    if (mode === 'signup' && !recovery && !acknowledged) { setMessage('Please acknowledge the demo and data-use notice before registering.'); return; }
 
     setMessage('');
     setIsSubmitting(true);
@@ -40,15 +79,14 @@ export default function Auth() {
       }
 
       const nextPath = getSafeNextPath();
-      const callbackUrl = new URL('/auth/callback', location.origin);
-      if (nextPath) callbackUrl.searchParams.set('next', nextPath);
+      const registrationCallback = callbackUrl(location.origin, nextPath);
 
       if (recovery) {
         const redirect = new URL('/auth/callback', location.origin);
         if (recovery === 'reset') redirect.searchParams.set('flow', 'recovery');
         const result = recovery === 'reset'
           ? await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirect.toString() })
-          : await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: callbackUrl.toString() } });
+          : await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: registrationCallback } });
         if (result.error?.status === 429) setMessage('Too many requests. Please wait before trying again.');
         else setMessage(recovery === 'reset' ? 'If an account exists, check your inbox for password reset instructions.' : 'If your account needs confirmation, check your inbox for a confirmation email.');
         return;
@@ -60,7 +98,7 @@ export default function Auth() {
           email,
           password,
           options: {
-            emailRedirectTo: callbackUrl.toString(),
+            emailRedirectTo: registrationCallback,
           },
         });
 
@@ -138,11 +176,23 @@ export default function Auth() {
         <div className="login-form-box">
           <div className="login-security"><ShieldCheck size={18} aria-hidden="true"/> Registered access</div>
           <h2 id="login-title">{recovery === 'reset' ? 'Reset your password' : recovery === 'resend' ? 'Resend confirmation' : signingIn ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="login-description">{recovery ? 'Enter the email address you used to register.' : signingIn ? 'Sign in to enter CivicRaise, including the demo.' : 'Register with your email to explore the CivicRaise demo.'}</p>
+          <p className="login-description">{recovery ? 'Enter the email address you used to register.' : signingIn ? 'Sign in to enter CivicRaise, including the demo.' : 'Register to explore the CivicRaise demo.'}</p>
           <div className="login-tabs" role="group" aria-label="Account access">
             <button type="button" aria-pressed={signingIn} disabled={isSubmitting} onClick={() => { setMode('signin'); setRecovery(null); setMessage(''); }}>Sign in</button>
             <button type="button" aria-pressed={!signingIn} disabled={isSubmitting} onClick={() => { setMode('signup'); setRecovery(null); setMessage(''); }}>Create account</button>
           </div>
+          {!recovery && (!signingIn || enabledProviders.length > 0) && <label className="login-consent">
+            <input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} disabled={isSubmitting} />
+            <span>I understand CivicRaise is a test-money demo. No real payments or advocacy commitments are made. Read the <Link href="/auth/demo-notice" target="_blank" rel="noopener noreferrer">demo and data-use notice</Link>.</span>
+          </label>}
+          {!recovery && enabledProviders.length > 0 && <div className="login-social" aria-label="Social sign-in">
+            {socialProviders.filter(({id}) => enabledProviders.includes(id)).map(({id,label}) => (
+              <button key={id} type="button" className="login-provider" disabled={isSubmitting || !acknowledged} onClick={() => void startSocial(id)}>
+                Continue with {label}
+              </button>
+            ))}
+            <div className="login-or"><span>or continue with email</span></div>
+          </div>}
           <form className="form login-form" onSubmit={submit}>
             <label>Email address
               <input value={email} onChange={event => setEmail(event.target.value)} type="email" placeholder="you@example.com" autoComplete="email" required disabled={isSubmitting}/>
@@ -154,8 +204,7 @@ export default function Auth() {
               </div>
               {!signingIn && <span className="form-help">Use a unique password with at least 12 characters.</span>}
             </label>}
-            {!signingIn && !recovery && <label style={{display:'flex',alignItems:'flex-start',gap:10,fontWeight:400}}><input type="checkbox" required style={{width:18,height:18,margin:0}} /> <span>I understand CivicRaise is a test-money demo. No real payments or advocacy commitments are made. Read the <Link href="/auth/demo-notice" target="_blank" rel="noopener noreferrer">demo and data-use notice</Link> before registering.</span></label>}
-            <button className="btn primary login-submit" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Working…' : recovery === 'reset' ? 'Send reset link' : recovery === 'resend' ? 'Send confirmation email' : signingIn ? 'Sign in to CivicRaise' : 'Create account'}</button>
+            <button className="btn primary login-submit" type="submit" disabled={isSubmitting || (!signingIn && !recovery && !acknowledged)}>{isSubmitting ? 'Working…' : recovery === 'reset' ? 'Send reset link' : recovery === 'resend' ? 'Send confirmation email' : signingIn ? 'Sign in to CivicRaise' : 'Create account'}</button>
             {message && <p className="login-status" role="status" aria-live="polite">{message}</p>}
           </form>
           <div className="actions" style={{justifyContent:'space-between', marginTop:8 }}>
