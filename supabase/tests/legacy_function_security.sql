@@ -24,9 +24,12 @@ do $$ begin
  end if;
 end $$;
 update public.profiles set role='admin' where id='20000000-0000-0000-0000-000000000001';
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns(id,slug,title,status,goal_cents) values
  ('20000000-0000-0000-0000-000000000010','security-visible-test','Synthetic published campaign','PUBLISHED',10000),
  ('20000000-0000-0000-0000-000000000011','security-hidden-test','Synthetic private campaign','DRAFT',10000);
+alter table public.campaigns enable trigger campaign_goal_floor;
 insert into public.campaign_follows(campaign_id,user_id) values
  ('20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000002'),
  ('20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000002');

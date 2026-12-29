@@ -9,7 +9,7 @@ import {classifyAxis,resolveSwipe,swipeOffset,type SwipeAxis,type SwipePosition}
 type Stance=SwipePosition;
 type Gesture={id:number;x:number;y:number;width:number;axis:SwipeAxis;dx:number;dy:number};
 
-export default function FeedStoryActions({story,userId,position,positionsAvailable=true,nextHref,children}:{story:Story;userId:string;position:Stance|null;positionsAvailable?:boolean;nextHref:string|null;children:ReactNode}){
+export default function FeedStoryActions({story,userId,position,positionsAvailable=true,nextHref,refreshOnSave=false,children}:{story:Story;userId:string;position:Stance|null;positionsAvailable?:boolean;nextHref:string|null;refreshOnSave?:boolean;children:ReactNode}){
  const router=useRouter();
  const [current,setCurrent]=useState(position),[neutralChosen,setNeutralChosen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [pending,startTransition]=useTransition();
@@ -31,6 +31,7 @@ export default function FeedStoryActions({story,userId,position,positionsAvailab
    // Advance only after the database confirms the private position; exact lookups
    // and the end of the queue stay on the current bill.
    if(nextHref)startTransition(()=>router.push(nextHref));
+   else if(refreshOnSave)router.refresh();
   }catch{if(mounted.current){setOffset(0);setMessage('Could not save position. You’re still on this bill. Try again.');}}
   finally{saving.current=false;if(mounted.current){setBusy(false);setCommitting(null);}}
  }

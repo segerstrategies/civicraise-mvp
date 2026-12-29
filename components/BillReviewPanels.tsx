@@ -1,13 +1,14 @@
 import Link from 'next/link';
-import {ArrowUpRight,BookOpen,ExternalLink,Newspaper} from 'lucide-react';
+import {ArrowUpRight,BookOpen,ExternalLink,Newspaper,MessageCircle} from 'lucide-react';
 import {billDetails} from '@/lib/intelligence';
 import {billNews,newsSearchUrl} from '@/lib/bill-news';
 import type {Story} from '@/lib/briefing';
+import BillDiscussion from '@/components/BillDiscussion';
 import WatchButton from '@/components/WatchButton';
 import MarkBillSeen from '@/components/MarkBillSeen';
-export type ReviewPanel='learn'|'news'|'';
+export type ReviewPanel='learn'|'news'|'supporters'|'opponents'|'';
 const date=(v:string)=>v||'Date unavailable';
-export default async function BillReviewPanels({story,userId,panel,learnHref,newsHref,closeHref,congress,role,saved,watchAvailable}:{story:Story;userId:string;panel:ReviewPanel;learnHref:string;newsHref:string;closeHref:string;congress:number;role:'citizen'|'lobbyist'|'admin'|'unknown';saved:boolean;watchAvailable:boolean}){
+export default async function BillReviewPanels({story,userId,panel,learnHref,newsHref,supportersHref,opponentsHref,position,closeHref,congress,role,saved,watchAvailable}:{story:Story;userId:string;panel:ReviewPanel;learnHref:string;newsHref:string;supportersHref:string;opponentsHref:string;position:'SUPPORT'|'OPPOSE'|null;closeHref:string;congress:number;role:'citizen'|'lobbyist'|'admin'|'unknown';saved:boolean;watchAvailable:boolean}){
  const detail=panel==='learn'?await billDetails(process.env.CONGRESS_API_KEY,story.id):null;
  // Isolated QA exercises the panel and fallback without sending live external requests.
  const news=panel==='news'?(process.env.CIVICRAISE_LOCAL_QA==='1'?{available:false,articles:[]}:await billNews(story,congress)):null;
@@ -16,7 +17,10 @@ export default async function BillReviewPanels({story,userId,panel,learnHref,new
   <div className="bill-panel-links">
    <Link className={'bill-panel-link'+(panel==='learn'?' active':'')} href={panel==='learn'?closeHref:learnHref} prefetch={false} scroll={false} aria-expanded={panel==='learn'} aria-controls="bill-extra-panel"><BookOpen size={24} aria-hidden="true"/><span><strong>Learn more</strong><small>Official details and history</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
    <Link className={'bill-panel-link'+(panel==='news'?' active':'')} href={panel==='news'?closeHref:newsHref} prefetch={false} scroll={false} aria-expanded={panel==='news'} aria-controls="bill-extra-panel"><Newspaper size={24} aria-hidden="true"/><span><strong>What the news is saying</strong><small>Related articles and headlines</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
+   {role==='citizen'&&<><Link className={'bill-panel-link discussion-support'+(panel==='supporters'?' active':'')} href={panel==='supporters'?closeHref:supportersHref} prefetch={false} scroll={false} aria-expanded={panel==='supporters'} aria-controls="bill-extra-panel"><MessageCircle size={24} aria-hidden="true"/><span><strong>What supporters are saying</strong><small>Community and sponsored viewpoints</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
+   <Link className={'bill-panel-link discussion-oppose'+(panel==='opponents'?' active':'')} href={panel==='opponents'?closeHref:opponentsHref} prefetch={false} scroll={false} aria-expanded={panel==='opponents'} aria-controls="bill-extra-panel"><MessageCircle size={24} aria-hidden="true"/><span><strong>What opponents are saying</strong><small>Community and sponsored viewpoints</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link></>}
   </div>
+  {role==='citizen'&&(panel==='supporters'||panel==='opponents')&&<BillDiscussion key={story.id+'/'+panel} billId={story.id} side={panel==='supporters'?'SUPPORT':'OPPOSE'} userId={userId} position={position} closeHref={closeHref}/>}
   {panel==='learn'&&<section className="bill-extra-panel" id="bill-extra-panel" aria-label="Bill details">
    <div className="bill-panel-title"><h3>Learn more</h3><Link href={closeHref} scroll={false}>Close</Link></div>
    {detail?<><dl className="bill-detail-facts"><div><dt>Introduced</dt><dd>{date(detail.introduced)}</dd></div><div><dt>Policy area</dt><dd>{detail.policyArea||'Not listed'}</dd></div></dl>

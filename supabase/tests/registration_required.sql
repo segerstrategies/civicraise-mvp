@@ -8,7 +8,10 @@ do $$ begin
   end;
 end $$;
 insert into auth.users(id,email) values('30000000-0000-0000-0000-000000000002','registration-test@example.invalid');
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns(id,slug,title,status,goal_cents) values('30000000-0000-0000-0000-000000000010','registration-test','Synthetic registration test','PUBLISHED',1000);
+alter table public.campaigns enable trigger campaign_goal_floor;
 grant select on public.campaigns to anon,authenticated;
 set local role anon;
 do $$ begin

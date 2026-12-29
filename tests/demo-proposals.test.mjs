@@ -14,7 +14,7 @@ test('creates a labeled issue-matched proposal for the normal review queue', () 
   assert.match(proposal.title, /^DEMO — Support/);
   assert.match(proposal.objective, /simulated activity/);
   assert.deepEqual(proposal.issue_areas, ['Health care']);
-  assert.equal(proposal.proposed_goal_cents, 100000);
+  assert.equal(proposal.proposed_goal_cents, 500000);
 });
 
 test('caps proposals and skips invalid profiles, wrong days, and unrelated bills', () => {

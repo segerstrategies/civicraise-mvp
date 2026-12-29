@@ -19,7 +19,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const view:View=tabs.some(t=>t.id===params.view)?params.view as View:'for-you';
  const query=typeof params.q==='string'?params.q.trim().slice(0,120):'';
  const measureType=typeof params.type==='string'&&Object.hasOwn(TYPES,params.type)?params.type:'';
- const panel:ReviewPanel=params.panel==='learn'||params.panel==='news'?params.panel:'';
+ const panel:ReviewPanel=params.panel==='learn'||params.panel==='news'||params.panel==='supporters'||params.panel==='opponents'?params.panel:'';
  const sourcePage=feedPage(params.page),congress=currentCongress(),key=process.env.CONGRESS_API_KEY;
  const sb=await createClient(),user=(await sb?.auth.getUser())?.data.user;
  if(!sb||!user)return <section className="card"><h1>Your legislative feed</h1><p>Sign in to see your legislative feed.</p><Link className="btn primary" href="/auth?next=%2Fdashboard">Sign in</Link></section>;
@@ -113,11 +113,11 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
     {canNext?<Link href={next} prefetch={false} aria-label="Next bill"><span>Next bill</span> <ChevronRight size={21}/></Link>:<span className="bill-nav-disabled"><span>Next bill</span> <ChevronRight size={21}/></span>}
    </nav>
    <article className="bill-review-story">
-    {role==='citizen'?<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error} nextHref={canNext?next:null}>{billContent}</FeedStoryActions>:billContent}
+    {role==='citizen'?<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error} nextHref={canNext&&panel!=='supporters'&&panel!=='opponents'?next:null} refreshOnSave={panel==='supporters'||panel==='opponents'}>{billContent}</FeedStoryActions>:billContent}
     <div className="bill-review-actions">
      {role==='lobbyist'&&<section className="bill-choice-group" aria-label="Lobbyist bill tracking"><div className="bill-choice-heading"><h3>Track this bill</h3><span>Private watchlist</span></div>{!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))?<WatchButton key={story.id} bill={story} userId={user.id} initial={watchedIds.has(story.id)} refreshOnChange compact/>:<p>Tracking is unavailable for this record.</p>}</section>}
      {role==='admin'&&<section className="bill-choice-group"><div className="bill-choice-heading"><h3>Administration</h3></div><Link className="btn" href="/admin">Open admin workspace</Link></section>}
-     <BillReviewPanels story={story} userId={user.id} role={role} panel={panel} congress={congress} closeHref={panelHref('')} learnHref={panelHref('learn')} newsHref={panelHref('news')} saved={watchedIds.has(story.id)} watchAvailable={!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))}/>
+     <BillReviewPanels story={story} userId={user.id} role={role} panel={panel} congress={congress} closeHref={panelHref('')} learnHref={panelHref('learn')} newsHref={panelHref('news')} supportersHref={panelHref('supporters')} opponentsHref={panelHref('opponents')} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} saved={watchedIds.has(story.id)} watchAvailable={!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))}/>
     </div>
    </article>
    {canNext&&panel&&<div className="bill-review-next"><Link href={next} prefetch={false}>Next bill <ArrowRight size={19}/></Link></div>}

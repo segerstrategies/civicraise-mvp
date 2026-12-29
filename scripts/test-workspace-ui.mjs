@@ -59,6 +59,7 @@ try{
  const seed=await service.from('legislation_items').insert({bill_code:fixtureCode,title:'QA Feed Workspace Bill',summary:'Disposable local legislative feed test record.',issue_areas:['Education'],source_url:'https://www.congress.gov/bill/'+congress+suffix+'-congress/house-bill/9999999',bill_status:'Introduced',latest_action:new Date().toISOString().slice(0,10)+': Referred to committee.',verified_at:new Date().toISOString().slice(0,10),published:true});assert.ifError(seed.error);
  const swipeFixtures=['9999996','9999997'].map((number,i)=>({bill_code:'H.R. '+number,title:'QA Swipe Pair '+(i?'B':'A'),summary:'Disposable touch gesture test record.',issue_areas:['Education'],source_url:'https://www.congress.gov/bill/'+congress+suffix+'-congress/house-bill/'+number,bill_status:'Introduced',latest_action:new Date().toISOString().slice(0,10)+': Referred to committee.',verified_at:new Date().toISOString().slice(0,10),published:true}));
  const swipeSeed=await service.from('legislation_items').insert(swipeFixtures);assert.ifError(swipeSeed.error);
+ const sponsor=await service.from('bill_sponsor_placements').insert({bill_id:fixtureId,side:'SUPPORT',sponsor:'Synthetic QA Organization',headline:'Synthetic paid placement',body:'Disposable QA advertisement only.',destination_url:'https://example.invalid',is_active:true,starts_at:new Date(Date.now()-60000).toISOString(),ends_at:new Date(Date.now()+86400000).toISOString()});assert.ifError(sponsor.error);
  const citizen=await fixture('citizen');
  for(const width of [375,1280]){
   const cleared=await service.from('legislation_stances').delete().eq('user_id',citizen.id).eq('bill_code',fixtureCode);assert.ifError(cleared.error);
@@ -81,6 +82,19 @@ try{
   await story.getByRole('button',{name:'Support',exact:true}).click();
   await story.getByRole('button',{name:'Support',exact:true,pressed:true}).waitFor();
   const stance=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',fixtureCode).single();assert.ifError(stance.error);assert.equal(stance.data.stance,'SUPPORT');
+  await story.getByRole('link',{name:/What supporters are saying/}).click();
+  const supporterBoard=story.getByRole('region',{name:'What supporters are saying'});await supporterBoard.waitFor();
+  await supporterBoard.getByText(/Paid advertisement · Paid for by Synthetic QA Organization/).waitFor();
+  await supporterBoard.getByLabel('Share your perspective').fill('Synthetic QA community message only.');
+  await supporterBoard.getByRole('button',{name:'Post message',exact:true}).click();
+  await supporterBoard.getByText('Synthetic QA community message only.',{exact:true}).waitFor();
+  const published=await service.from('bill_discussion_posts').select('bill_id,side,author_id').eq('bill_id',fixtureId).eq('author_id',citizen.id).single();assert.ifError(published.error);assert.equal(published.data.side,'SUPPORT');
+  page.once('dialog',d=>d.accept());await supporterBoard.getByRole('button',{name:'Delete message'}).click();await supporterBoard.getByText('No community messages yet.').waitFor();
+  await story.getByRole('link',{name:/What opponents are saying/}).click();
+  const oppositionBoard=story.getByRole('region',{name:'What opponents are saying'});await oppositionBoard.waitFor();
+  await oppositionBoard.getByText('No community messages yet.').waitFor();assert.equal(await oppositionBoard.getByRole('button',{name:'Post message'}).count(),0);assert.equal(await oppositionBoard.getByText('Synthetic paid placement',{exact:true}).count(),0);
+  await viewportCheck(page);await page.screenshot({path:'qa-results/workspace-ui/discussion-'+width+'.png'});
+  await oppositionBoard.getByRole('link',{name:'Close',exact:true}).click();
   await story.getByRole('button',{name:'Oppose',exact:true}).click();
   await story.getByRole('button',{name:'Oppose',exact:true,pressed:true}).waitFor();
   const opposed=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',fixtureCode).single();assert.ifError(opposed.error);assert.equal(opposed.data.stance,'OPPOSE');
@@ -106,6 +120,7 @@ try{
   await story.getByRole('link',{name:'Start a campaign',exact:true}).click();
   await page.getByLabel('Bill number').waitFor();
   assert.equal(await page.getByLabel('Bill number').inputValue(),fixtureCode);
+  assert.equal(await page.getByLabel(/Proposed fundraising target/).getAttribute('min'),'5000');
   assert.equal(await page.getByLabel('Public objective').inputValue(),'');
   await nav.getByRole('link',{name:'Watchlist',exact:true}).click();
   await tabs.getByRole('link',{name:'Following',exact:true}).waitFor();
@@ -163,6 +178,7 @@ try{
  assert.equal(await a.page.getByRole('link',{name:'Start a campaign',exact:true}).count(),0);
  assert.equal(await a.page.getByRole('button',{name:'No opinion',exact:true}).count(),0);
  assert.equal(await a.page.getByTestId('bill-swipe-surface').count(),0);
+ assert.equal(await a.page.getByRole('link',{name:/What supporters are saying|What opponents are saying/}).count(),0);
  await a.page.getByRole('button',{name:'More',exact:true}).click();
  await a.page.getByRole('link',{name:'Lobbyist dashboard',exact:true}).waitFor();
  assert.equal(await a.page.getByRole('link',{name:'Campaign reviews',exact:true}).count(),0);

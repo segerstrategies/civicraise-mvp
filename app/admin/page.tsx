@@ -314,7 +314,7 @@ export default function Admin() {
       <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
       <h1>Operations console</h1></div>
 
-      <div className="admin-quicklinks"><Link href="/admin/insights" className="btn primary">Beta insights & feedback</Link><Link href="/admin/demo-personas" className="btn">Demo testers</Link><Link href="/admin/invitations" className="btn">Beta invitations</Link><Link href="/admin/disputes" className="btn">Dispute queue</Link></div><nav className="admin-section-nav" aria-label="Administration sections"><a href="#proposals">Proposals</a><a href="#campaign">Campaign setup</a><a href="#bids">Bids</a><a href="#lobbyists">Lobbyists</a><a href="#delivery">Delivery & review</a><a href="#ledger">Ledger</a><a href="#audit">Audit</a></nav>
+      <div className="admin-quicklinks"><Link href="/admin/insights" className="btn primary">Beta insights & feedback</Link><Link href="/admin/demo-personas" className="btn">Demo testers</Link><Link href="/admin/invitations" className="btn">Beta invitations</Link><Link href="/admin/disputes" className="btn">Dispute queue</Link><Link href="/admin/discussions" className="btn">Bill boards &amp; sponsors</Link></div><nav className="admin-section-nav" aria-label="Administration sections"><a href="#proposals">Proposals</a><a href="#campaign">Campaign setup</a><a href="#bids">Bids</a><a href="#lobbyists">Lobbyists</a><a href="#delivery">Delivery & review</a><a href="#ledger">Ledger</a><a href="#audit">Audit</a></nav>
 
       {msg && <div className="notice">{msg}</div>}
 
@@ -332,7 +332,8 @@ export default function Admin() {
                 <p className="muted">Issue areas: {(proposal.issue_areas || []).join(', ') || 'Not specified'}</p>
                 {proposal.source_url && <p><a href={proposal.source_url} target="_blank" rel="noreferrer">Open public source</a></p>}
                 <div className="actions">
-                  <button className="btn primary" disabled={Boolean(reviewingProposalId)} onClick={() => void reviewCampaignProposal(proposal.id, 'APPROVED')}>{reviewingProposalId === proposal.id ? 'Reviewing…' : 'Approve and create draft'}</button>
+                  {Number(proposal.proposed_goal_cents)<500000&&<p className="muted">Below the new $5,000 minimum. Decline and ask the submitter to resubmit with an updated goal.</p>}
+                  <button className="btn primary" disabled={Boolean(reviewingProposalId)||Number(proposal.proposed_goal_cents)<500000} onClick={() => void reviewCampaignProposal(proposal.id, 'APPROVED')}>{reviewingProposalId === proposal.id ? 'Reviewing…' : 'Approve and create draft'}</button>
                   <button className="btn" disabled={Boolean(reviewingProposalId)} onClick={() => void reviewCampaignProposal(proposal.id, 'DECLINED')}>Decline</button>
                 </div>
               </article>
