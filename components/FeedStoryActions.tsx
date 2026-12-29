@@ -11,7 +11,7 @@ type Gesture={id:number;x:number;y:number;width:number;axis:SwipeAxis;dx:number;
 
 export default function FeedStoryActions({story,userId,position,positionsAvailable=true,nextHref,children}:{story:Story;userId:string;position:Stance|null;positionsAvailable?:boolean;nextHref:string|null;children:ReactNode}){
  const router=useRouter();
- const [current,setCurrent]=useState(position),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ const [current,setCurrent]=useState(position),[neutralChosen,setNeutralChosen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const [pending,startTransition]=useTransition();
  const [offset,setOffset]=useState(0),[dragging,setDragging]=useState(false),[committing,setCommitting]=useState<Stance|null>(null);
  const gesture=useRef<Gesture|null>(null),saving=useRef(false),mounted=useRef(true);
@@ -27,11 +27,11 @@ export default function FeedStoryActions({story,userId,position,positionsAvailab
    const result=value?await sb.from('legislation_stances').upsert({user_id:userId,bill_code:bill,stance:value,updated_at:new Date().toISOString()},{onConflict:'user_id,bill_code'}).select('stance').single():await sb.from('legislation_stances').delete().eq('user_id',userId).eq('bill_code',bill);
    if(result.error)throw result.error;
    if(!mounted.current)return;
-   setCurrent(value);setOffset(0);setMessage(value==='SUPPORT'?'Support saved.':value==='OPPOSE'?'Opposition saved.':'No opinion selected. Your previous position was cleared.');
+   setCurrent(value);setNeutralChosen(value===null);setOffset(0);setMessage(value==='SUPPORT'?'Support saved.':value==='OPPOSE'?'Opposition saved.':'No opinion selected. Your previous position was cleared.');
    // Advance only after the database confirms the private position; exact lookups
    // and the end of the queue stay on the current bill.
    if(nextHref)startTransition(()=>router.push(nextHref));
-  }catch{if(mounted.current){setOffset(0);setMessage('Could not save position. Your bill has not changed. Try again.');}}
+  }catch{if(mounted.current){setOffset(0);setMessage('Could not save position. You’re still on this bill. Try again.');}}
   finally{saving.current=false;if(mounted.current){setBusy(false);setCommitting(null);}}
  }
  function reset(){gesture.current=null;setDragging(false);setOffset(0);}
@@ -71,10 +71,10 @@ export default function FeedStoryActions({story,userId,position,positionsAvailab
    </div>
   </div>
   <section className="bill-choice-group bill-swipe-choices" aria-label="Your private position" aria-busy={busy||pending}>
-   <div className="bill-choice-heading"><h3>Your position</h3><span>Private</span></div>
+   <div className="bill-choice-heading"><h3>What’s your position?</h3><span className="bill-private-label">Private</span></div>
    <div className="bill-position-buttons" role="group" aria-label="Choose your position">
     <button className="bill-choice-oppose" type="button" aria-pressed={current==='OPPOSE'} disabled={disabled} onClick={()=>void choose('OPPOSE')}><ThumbsDown size={24} aria-hidden="true"/><strong>Oppose</strong></button>
-    <button className="bill-choice-neutral" type="button" aria-pressed={current===null} disabled={disabled} onClick={()=>void choose(null)}><Minus size={24} aria-hidden="true"/><strong>No opinion</strong></button>
+    <button className="bill-choice-neutral" type="button" aria-pressed={current===null&&neutralChosen} disabled={disabled} onClick={()=>void choose(null)}><Minus size={24} aria-hidden="true"/><strong>No opinion</strong></button>
     <button className="bill-choice-support" type="button" aria-pressed={current==='SUPPORT'} disabled={disabled} onClick={()=>void choose('SUPPORT')}><ThumbsUp size={24} aria-hidden="true"/><strong>Support</strong></button>
    </div>
    {(busy||pending)&&<p className="bill-choice-feedback" role="status">{busy?'Saving your private position…':'Loading next bill…'}</p>}

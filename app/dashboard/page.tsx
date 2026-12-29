@@ -87,24 +87,24 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const story=sliced.items[0];
  const stanceResult=role==='citizen'&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
  const billContent=story?<>
-    <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Curated · not live':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>
+    <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Stored · not live':story.stage==='See official action'?'Official record':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>
     <h2>{story.title}</h2>
     {story.summary&&<p className="bill-review-summary">{story.summary}</p>}
-    {story.action&&<div className="bill-review-latest"><strong>{story.origin==='official'?'Latest recorded action':story.origin==='saved'?'Last reviewed action':'Stored action'}</strong><p>{story.action}</p></div>}
+    {story.action&&<div className="bill-review-latest"><strong>{story.origin==='official'?'Latest update':story.origin==='saved'?'Last reviewed action':'Last recorded update'}</strong><p>{story.action}</p></div>}
     {!!(story.matches?.length||story.areas.length)&&<div className="briefing-story-topics">{(story.matches?.length?story.matches:story.areas).slice(0,3).map(area=><span key={area}>{area}</span>)}</div>}
  </>:null;
  const panelHref=(extra:ReviewPanel)=>href(view,sourcePage,sliced.page,query,extra,story?.id||'',measureType);
  return <div className="bill-review-workspace">
   <div className="bill-review-header">
-   <div className="bill-review-header-top"><h1>Your legislative feed</h1><Link href="/onboarding" className="briefing-preferences" aria-label="Edit issue preferences"><Settings2 size={19} aria-hidden="true"/><span>Preferences</span></Link></div>
-   <form className="briefing-search" action="/dashboard"><input type="hidden" name="view" value="latest"/><Search size={20} aria-hidden="true"/><input name="q" aria-label="Search legislation" placeholder="Search bills or enter a bill number" defaultValue={query} maxLength={120}/><button type="submit">Search</button></form>
+   <div className="bill-review-header-top"><h1>Your legislative feed</h1><Link href="/onboarding" className="briefing-preferences" aria-label="Edit issue preferences"><Settings2 size={19} aria-hidden="true"/><span>My issues</span></Link></div>
+   <form className="briefing-search" action="/dashboard"><input type="hidden" name="view" value="latest"/><Search size={20} aria-hidden="true"/><input name="q" aria-label="Search legislation" placeholder="Search bills or bill numbers" defaultValue={query} maxLength={120}/><button type="submit">Search</button></form>
    <nav aria-label="Feed sections" className="briefing-tabs">{tabs.map(t=><Link key={t.id} href={href(t.id)} aria-current={view===t.id?'page':undefined}>{t.label}</Link>)}</nav>
    {view==='committee'&&<div className="bill-context-link"><Link href="/legislation/meetings">Committee calendar <ArrowUpRight size={13}/></Link></div>}
    {query&&(view==='latest'||view==='for-you')&&<div className="briefing-query">Results for <strong>{query}</strong><Link href={href(view)}>Clear</Link></div>}
-   {view==='for-you'&&!interests.length&&<div className="bill-context-link"><Link href="/onboarding">Choose your issues to personalize this feed</Link></div>}
+   {view==='for-you'&&!interests.length&&<div className="bill-context-link"><Link href="/onboarding">Choose the issues you want to follow</Link></div>}
    {measureType&&<div className="bill-context-link">Filtered by {TYPES[measureType as keyof typeof TYPES].replaceAll('-',' ')} <Link href={href(view)}>Clear filter</Link></div>}
   </div>
-  {unavailable&&<p className="briefing-source-notice">{exact?'The official bill could not be verified right now.':view==='committee'?'Official committee records are unavailable right now.':view==='following'?'Some bill records could not be refreshed. Saved actions are not current status.':'Live congressional updates are unavailable. Stored records are marked below.'} <a href="https://www.congress.gov/" target="_blank" rel="noreferrer">Congress.gov <ArrowUpRight size={13}/></a></p>}
+  {unavailable&&<p className="briefing-source-notice">{exact?'The official bill could not be verified right now.':view==='committee'?'Official committee records are unavailable right now.':view==='following'?'Some bill records could not be refreshed. Saved actions are not current status.':'Live updates are unavailable. Stored bill information is labeled below.'} <a href="https://www.congress.gov/" target="_blank" rel="noreferrer">Congress.gov <ArrowUpRight size={13}/></a></p>}
   {(watchError||curatedResult.error||stanceResult.error||role==='unknown')&&<p role="status" className="briefing-source-notice">Some account or curated data could not be loaded. Refresh to retry.</p>}
   {story?<section aria-label="Legislative story" className="bill-review-card" key={story.id}>
    <nav className="bill-review-pagination" aria-label="Bill navigation">
@@ -121,7 +121,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
     </div>
    </article>
    {canNext&&panel&&<div className="bill-review-next"><Link href={next} prefetch={false}>Next bill <ArrowRight size={19}/></Link></div>}
-  </section>:<section className="bill-review-card briefing-empty"><h2>{watchError&&view==='following'?'Watchlist unavailable':view==='following'?'No followed bills on this page':unavailable?'No verified records to show':'No matching records on this page'}</h2><p>{view==='following'?'Follow bills from Learn more to keep track of changes.':view==='committee'?'Browse another source page or check the official committee records.':query?'Try a different bill number or keyword.':'Check back for updates or browse another section.'}</p>{view==='following'&&<Link className="btn primary" href={href('for-you')}>Find bills</Link>}{(canPrev||canNext)&&<nav className="briefing-pagination" aria-label="Feed pagination">{canPrev?<Link href={previous}>Previous page</Link>:<span/>}<span>Source page {sourcePage}</span>{canNext?<Link href={next}>Next page</Link>:<span/>}</nav>}</section>}
-  <div className="bill-review-source" role="status">{coverage}{view==='for-you'&&interests.length?' · Ordered by your selected issues.':''}</div>
+  </section>:<section className="bill-review-card briefing-empty"><h2>{watchError&&view==='following'?'Watchlist unavailable':view==='following'?'No followed bills on this page':unavailable?'No verified bills available':'No matching bills'}</h2><p>{view==='following'?'Follow a bill to see future updates.':view==='committee'?'Browse another source page or check the official committee records.':query?'Try a different bill number or keyword.':'Try a different feed section.'}</p>{view==='following'&&<Link className="btn primary" href={href('for-you')}>Find bills</Link>}{(canPrev||canNext)&&<nav className="briefing-pagination" aria-label="Feed pagination">{canPrev?<Link href={previous}>Previous page</Link>:<span/>}<span>Source page {sourcePage}</span>{canNext?<Link href={next}>Next page</Link>:<span/>}</nav>}</section>}
+  <div className="bill-review-source" role="status">{coverage}{view==='for-you'&&interests.length?' · Sorted by the issues you chose.':''}</div>
  </div>;
 }

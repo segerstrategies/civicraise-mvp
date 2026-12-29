@@ -14,8 +14,8 @@ export default async function BillReviewPanels({story,userId,panel,learnHref,new
  const proposal='/campaigns/propose?'+new URLSearchParams({bill:story.curatedCode||story.code,title:story.title,source:story.source,issue_areas:(story.areas.length?story.areas:story.matches||[]).join('|')});
  return <div className="bill-review-panels">
   <div className="bill-panel-links">
-   <Link className={'bill-panel-link'+(panel==='learn'?' active':'')} href={panel==='learn'?closeHref:learnHref} prefetch={false} scroll={false} aria-expanded={panel==='learn'} aria-controls="bill-extra-panel"><BookOpen size={24} aria-hidden="true"/><span><strong>Learn more</strong><small>Summary, sponsors, committees and actions</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
-   <Link className={'bill-panel-link'+(panel==='news'?' active':'')} href={panel==='news'?closeHref:newsHref} prefetch={false} scroll={false} aria-expanded={panel==='news'} aria-controls="bill-extra-panel"><Newspaper size={24} aria-hidden="true"/><span><strong>What the news is saying</strong><small>Related headlines and reporting</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
+   <Link className={'bill-panel-link'+(panel==='learn'?' active':'')} href={panel==='learn'?closeHref:learnHref} prefetch={false} scroll={false} aria-expanded={panel==='learn'} aria-controls="bill-extra-panel"><BookOpen size={24} aria-hidden="true"/><span><strong>Learn more</strong><small>Official details and history</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
+   <Link className={'bill-panel-link'+(panel==='news'?' active':'')} href={panel==='news'?closeHref:newsHref} prefetch={false} scroll={false} aria-expanded={panel==='news'} aria-controls="bill-extra-panel"><Newspaper size={24} aria-hidden="true"/><span><strong>What the news is saying</strong><small>Related articles and headlines</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
   </div>
   {panel==='learn'&&<section className="bill-extra-panel" id="bill-extra-panel" aria-label="Bill details">
    <div className="bill-panel-title"><h3>Learn more</h3><Link href={closeHref} scroll={false}>Close</Link></div>
@@ -36,8 +36,8 @@ export default async function BillReviewPanels({story,userId,panel,learnHref,new
   </section>}
   {panel==='news'&&<section className="bill-extra-panel" id="bill-extra-panel" aria-label="Related news">
    <div className="bill-panel-title"><h3>What the news is saying</h3><Link href={closeHref} scroll={false}>Close</Link></div>
-   <p className="bill-news-note">Coverage discovered by GDELT from the past three months. Headlines link to original publishers. Matches may mention similarly numbered bills; verify the Congress and measure in the article.</p>
-   {!news?.available?<p className="bill-fallback" role="status">The news feed is temporarily unavailable. Use the news search below to look for current coverage.</p>:!news.articles.length?<p role="status">No matching headlines were returned for this bill. This does not mean it has received no coverage.</p>:<div className="bill-news-list">{news.articles.map(a=><article key={a.url} className="bill-news-item"><p>{a.publisher}{a.indexedDate?' · Indexed '+a.indexedDate:''}</p><a href={a.url} target="_blank" rel="noreferrer">{a.title} <ExternalLink size={14} aria-hidden="true"/></a></article>)}</div>}
+   <p className="bill-news-note">News discovered by GDELT over the past three months. Open an article at its publisher and check that it covers this bill and Congress.</p>
+   {!news?.available?<p className="bill-fallback" role="status">We couldn’t load headlines right now. Try the news search below.</p>:!news.articles.length?<p role="status">No matching headlines found. Other coverage may exist.</p>:<div className="bill-news-list">{news.articles.map(a=><article key={a.url} className="bill-news-item"><p>{a.publisher}{a.indexedDate?' · Indexed '+a.indexedDate:''}</p><a href={a.url} target="_blank" rel="noreferrer">{a.title} <ExternalLink size={14} aria-hidden="true"/></a></article>)}</div>}
    <a className="bill-search-news" href={newsSearchUrl(story,congress)} target="_blank" rel="noreferrer">Search more news <ExternalLink size={15} aria-hidden="true"/></a>
   </section>}
  </div>;

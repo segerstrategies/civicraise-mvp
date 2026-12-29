@@ -1,0 +1,239 @@
+/* CivicRaise product design: neutral, mobile-native and focused on real tasks.
+   This layer changes the presentation only; existing application behavior remains. */
+:root{
+ --app-bg:#f3f6fb;--app-panel:#fff;--app-ink:#17223b;--app-muted:#56647b;
+ --app-primary:#3157d5;--app-primary-dark:#2547b7;--app-primary-soft:#e9eeff;
+ --app-line:#dce3ee;--app-support:#17754c;--app-oppose:#a53649;
+ --workspace-accent:var(--app-primary);--workspace-ink:var(--app-ink);
+ --workspace-line:var(--app-line);--workspace-surface:var(--app-panel);
+ --ink:var(--app-ink);--muted:var(--app-muted);--bg:var(--app-bg);--line:var(--app-line);--blue:var(--app-primary);
+}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--app-bg);color:var(--app-ink);-webkit-font-smoothing:antialiased}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #3157d5;outline-offset:3px}
+header.workspace-header{min-height:69px;background:#fff;border-bottom:1px solid #e1e7f0;padding:0 max(24px,calc((100vw - 1190px)/2));gap:22px;box-shadow:0 1px 4px #17223b08}
+header.workspace-header .brand{display:inline-flex;align-items:center;gap:9px;letter-spacing:-.06em;font-size:22px;font-weight:820;color:var(--app-ink);text-decoration:none}
+.workspace-header .brand .brand-mark{background:var(--app-primary);color:#fff;display:grid;place-items:center;width:33px;height:33px;border-radius:11px;flex:0 0 33px}
+.workspace-header .brand .brand-wordmark{color:var(--app-ink);line-height:1}
+.workspace-header .brand .brand-wordmark>span{color:var(--app-primary)}
+.workspace-test-mode{color:#4d5a70;background:#edf1f7;border-color:#dce4ef;border-radius:99px;font-size:11px;font-weight:650;letter-spacing:0}
+.workspace-primary{gap:4px}
+.workspace-nav-link{color:#617088;border:0;padding:10px 14px;min-height:45px;border-radius:11px;font-size:13px;font-weight:680}
+.workspace-nav-link:hover{background:#f1f4f9;color:var(--app-primary)}
+.workspace-nav-link.selected{background:var(--app-primary-soft);color:var(--app-primary-dark);font-weight:760}
+.workspace-more{border-radius:16px;border-color:var(--app-line);box-shadow:0 18px 48px #1b2b4d1a}
+.workspace-menu-heading{font-weight:740;color:#68768a}
+.workspace-menu-section>a,.workspace-account .link-button,.workspace-account .btn{color:var(--app-ink);border-radius:8px;min-height:43px}
+.workspace-menu-section>a:hover,.workspace-account .link-button:hover{background:var(--app-primary-soft);color:var(--app-primary-dark)}
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)){max-width:1160px;padding:28px 26px 72px}
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) h1{color:var(--app-ink);font-weight:800;letter-spacing:-.045em;line-height:1.13}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro{border-color:var(--app-line)}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro>p{color:var(--app-muted)}
+body:has(.workspace-header) main:not(:has(.landing)) .card{border-color:var(--app-line);border-radius:15px;box-shadow:0 2px 8px #17223b05;color:var(--app-ink)}
+body:has(.workspace-header) main:not(:has(.landing)) .card h2{font-weight:760;font-size:20px;color:var(--app-ink)}
+main:not(:has(.home-page)) .btn.primary,body:has(.workspace-header) main:not(:has(.landing)) .btn.primary{background:var(--app-primary);border-color:var(--app-primary);color:#fff}
+main:not(:has(.home-page)) .btn.primary:hover:not(:disabled){background:var(--app-primary-dark);border-color:var(--app-primary-dark)}
+body:has(.workspace-header) main:not(:has(.landing)) .btn{min-height:45px;border-radius:10px;padding:11px 16px;font-weight:720;font-size:14px}
+main:not(:has(.home-page)) .btn:not(.primary){border-color:var(--app-line);color:#253a62;background:#fff}
+main:not(:has(.home-page)) input:focus,main:not(:has(.home-page)) select:focus,main:not(:has(.home-page)) textarea:focus{border-color:var(--app-primary)}
+.form input:not([type=checkbox]):not([type=radio]),.form select,.form textarea{border-color:#cfd8e6;border-radius:10px;min-height:46px;color:var(--app-ink);background:#fff}
+.form label{color:#33425b;font-weight:650}
+main:not(:has(.home-page)) .form-help,.muted{color:var(--app-muted)}
+main:not(:has(.home-page)) .progress{background:#e4eaf3;height:8px}
+main:not(:has(.home-page)) .progress>div{background:var(--app-primary)}
+main:not(:has(.home-page)) .issue-tags span{background:#edf1fc;color:#415b9c}
+main:not(:has(.home-page)) .metric{color:var(--app-primary)}
+main:not(:has(.home-page)) .notice{background:#edf3ff;border-color:#cfdcf6;color:#2d4169}
+body:has(.workspace-header) main:has(.bill-review-workspace){max-width:1000px;padding:23px 24px 60px}
+.bill-review-workspace{max-width:810px;color:var(--app-ink)}
+.bill-review-header-top{margin:0 0 14px;align-items:center}
+.bill-review-header-top h1{font-size:clamp(26px,3vw,33px)!important;font-weight:810!important;letter-spacing:-.05em!important;margin:0!important}
+.briefing-preferences{border:1px solid #d7dfec;border-radius:11px;background:#fff;color:#334c97;font-size:13px;font-weight:710;padding:10px 13px}
+.briefing-preferences:hover{background:#eaf0ff}
+.briefing-search{border:1px solid #d5dfec;background:white;border-radius:13px;padding:5px 5px 5px 13px;color:#667892;box-shadow:0 1px 4px #17223b05;gap:10px}
+.briefing-search:focus-within{outline:2px solid var(--app-primary);outline-offset:2px}
+.briefing-search input:not([type=hidden]){font-size:16px;color:var(--app-ink)}
+.briefing-search input::placeholder{color:#7a8799}
+.briefing-search button{border-radius:9px;background:var(--app-primary);min-height:43px;font-weight:700;padding:11px 17px}
+.bill-review-header .briefing-tabs{margin:12px 0 15px;padding:4px;gap:3px;border:1px solid #dce4f0;background:#e9edf5;border-radius:13px}
+.briefing-tabs a{border:0;border-radius:9px;color:#52617a;font-size:14px;min-height:43px;padding:11px 4px;font-weight:670}
+.briefing-tabs a[aria-current=page]{background:#fff;color:var(--app-primary-dark);font-weight:760;box-shadow:0 1px 4px #17223b18;border:0}
+.briefing-tabs a:hover{background:#f3f6fc}
+.briefing-source-notice{border:1px solid #e5d9bd;background:#fff9ed;color:#735714;font-size:12px;border-radius:11px;padding:9px 11px;margin:0 0 12px;line-height:1.45}
+.briefing-source-notice a{color:#685112}
+.bill-context-link a,.briefing-query a{color:var(--app-primary);font-weight:700}
+.bill-review-card{background:transparent;border:0;box-shadow:none;border-radius:16px;overflow:visible}
+.bill-review-pagination{background:transparent;border:0;padding:1px 0 10px}
+.bill-review-pagination>a{background:#fff;border:1px solid var(--app-line);border-radius:10px;padding:0 10px;color:#354d91;font-size:13px;min-height:40px}
+.bill-review-pagination>a:hover{background:#e9eeff;text-decoration:none}
+.bill-review-pagination>.bill-nav-disabled{color:#8c98ab;padding:0 9px;min-height:40px}
+.bill-review-count{color:#687891;font-size:12px;font-weight:700}
+.bill-review-story{padding:0;min-height:0}
+.bill-review-story:not(:has(.bill-swipe-review))>h2,.bill-swipe-surface>h2{color:#17223b;font-size:clamp(24px,3vw,37px)!important;letter-spacing:-.043em;line-height:1.2;font-weight:790;margin:13px 0 12px!important}
+.bill-swipe-review{gap:10px;min-width:0}
+.bill-swipe-hints{padding:0 5px;font-size:12px;letter-spacing:0}
+.bill-swipe-hints>span{color:var(--app-oppose)}
+.bill-swipe-hints>span:last-child{color:var(--app-support)}
+.bill-swipe-stage{background:#eaf0f7;border:1px solid #dfe6f0;border-radius:19px;box-shadow:0 8px 24px #1d326112}
+.bill-swipe-surface{padding:23px 24px 20px;border-radius:18px}
+.bill-swipe-stage[data-swipe-direction=SUPPORT]{background:#dcefe4}
+.bill-swipe-stage[data-swipe-direction=OPPOSE]{background:#f7e1e6}
+.bill-swipe-affordance{color:var(--app-support);background:#dcefe4}
+.bill-swipe-stage[data-swipe-direction=OPPOSE] .bill-swipe-affordance{color:var(--app-oppose);background:#f7e1e6}
+.bill-review-number{color:var(--app-primary-dark);font-size:13px;font-weight:800;letter-spacing:.005em}
+.bill-review-number>span{color:#64748a;font-size:12px;font-weight:550}
+.briefing-meta{color:#67778f;font-size:12px;gap:6px 9px}
+.briefing-stage{background:#edf2f9;border:1px solid #e1e7f1;color:#455776;padding:4px 8px;border-radius:7px;font-weight:690;font-size:11px}
+.briefing-stage.committee{background:#fff4df;border-color:#efdfb8;color:#785c22}
+.bill-review-summary{font-size:16px;line-height:1.6;color:#4c5b72;margin:0 0 12px}
+.bill-review-latest{background:#f2f5fa;border-left:3px solid #b4c4ea;border-radius:10px;padding:11px 13px;margin:12px 0}
+.bill-review-latest>strong{font-size:12px;font-weight:750;color:#526582}
+.bill-review-latest>p{color:#33425b;font-size:14px;line-height:1.45;margin:4px 0 0}
+.briefing-story-topics{margin:9px 0 2px;gap:6px}
+.briefing-story-topics span,.briefing-topic-list span{background:#eaf0fe;color:#425993;border-radius:99px;font-size:11px;font-weight:650;padding:4px 9px}
+.bill-choice-group{background:#fff;border:1px solid #dfe6f1;border-radius:16px;padding:14px 15px;box-shadow:0 2px 7px #182a4b06}
+.bill-choice-heading{margin-bottom:10px}
+.bill-choice-heading h3{font-size:16px;color:var(--app-ink);font-weight:760}
+.bill-choice-heading span{color:#61708b;font-size:12px}
+.bill-choice-heading .bill-private-label{border-radius:99px;background:#eef2f8;padding:4px 8px;color:#4f607a;font-weight:650}
+.bill-position-buttons{gap:9px}
+.bill-position-buttons button{font-size:15px;border-radius:12px;min-height:74px;gap:6px;color:#41506b;background:#f6f8fb;border-color:#d8e1ed;transition:background .1s,border-color .1s}
+.bill-position-buttons button strong{font-weight:750}
+.bill-swipe-choices .bill-choice-oppose{background:#fdf0f2;border:1px solid #e6b9c2;color:var(--app-oppose)}
+.bill-swipe-choices .bill-choice-support{background:#edf9f2;border:1px solid #a8d8b9;color:var(--app-support)}
+.bill-swipe-choices .bill-choice-oppose:hover,.bill-swipe-choices .bill-choice-oppose[aria-pressed=true]{background:#f8dce2;border-color:#b84b61;color:#962c40}
+.bill-swipe-choices .bill-choice-support:hover,.bill-swipe-choices .bill-choice-support[aria-pressed=true]{background:#d9f2e2;border-color:#379161;color:#126844}
+.bill-position-buttons .bill-choice-neutral[aria-pressed=true]{background:#e9edf5;border-color:#abbbd0;color:#33425b;box-shadow:inset 0 0 0 1px #abbbd0}
+.bill-choice-feedback{color:#375c4b;font-size:13px}
+.bill-swipe-review+.bill-review-actions{margin:12px 0 0}
+.bill-review-actions{gap:12px;margin-top:14px}
+.bill-panel-links{gap:10px}
+.bill-panel-link{border:1px solid #dce4f0;background:#fff;box-shadow:0 2px 6px #17223b05;color:#3157d5;border-radius:13px;gap:12px;padding:14px;min-height:75px}
+.bill-panel-link strong{font-size:15px;color:#1d2d50;font-weight:750}
+.bill-panel-link small{color:#67758b;font-size:12px}
+.bill-panel-link:hover,.bill-panel-link.active{background:#eaf0ff;border-color:#9fb3ed}
+.bill-panel-link>svg:last-child{width:17px}
+.bill-extra-panel{background:#fff;border:1px solid #dce4f0;border-radius:15px;padding:18px}
+.bill-panel-title h3{color:var(--app-ink)}
+.bill-panel-title a,.bill-secondary-actions>a,.bill-search-news{color:var(--app-primary-dark)}
+.bill-extra-panel p,.bill-extra-panel li{color:#41516b}
+.bill-extra-panel h4{color:#293c60}
+.bill-detail-facts>div,.bill-fallback{background:#f1f4f9;color:#41516b;border-color:#e0e6f0}
+.bill-detail-facts dt,.bill-news-note,.bill-summary-version,.bill-news-item>p{color:#65758d!important}
+.bill-detail-facts dd,.bill-news-item>a{color:#283b62}
+.bill-review-next>a{background:var(--app-primary);border-radius:11px}
+.bill-review-next>a:hover{background:var(--app-primary-dark)}
+.bill-review-next{padding:12px 0 0}
+.bill-review-source{margin:12px 2px 0;color:#63738b;font-size:11px;line-height:1.5}
+.bill-review-card.briefing-empty{padding:27px 21px;text-align:center;background:#fff;border:1px solid #dce4f0;border-radius:18px;color:var(--app-muted)}
+.briefing-empty h2{color:var(--app-ink)}
+/* Professional roles keep the same design language without a swipe prompt. */
+.bill-review-story:not(:has(.bill-swipe-review)){background:#fff;border:1px solid #dce4f0;border-radius:18px;padding:23px 24px}
+.feed-watch[aria-pressed=true]{background:#e8efff;border-color:#aec0f1;color:var(--app-primary-dark)}
+.feed-watch{color:var(--app-primary-dark)}
+/* Discovery and onboarding: fewer initial decisions, full controls available on demand. */
+.campaign-discovery{margin-bottom:19px}
+.campaign-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:10px}
+.campaign-search-row label,.campaign-filters label{display:grid;gap:6px;font-size:13px;font-weight:680;color:#344661;min-width:0}
+.campaign-search-row input,.campaign-filters select{width:100%;min-width:0;max-width:100%;min-height:45px;border:1px solid #cfd8e8;border-radius:10px;color:var(--app-ink);font-size:15px}
+.campaign-filter-details,.onboarding-profile-details{margin-top:12px;border:1px solid #dce4f1;border-radius:11px;background:#f7f9fd}
+.campaign-filter-details summary,.onboarding-profile-details summary{cursor:pointer;font-size:14px;font-weight:710;color:#334971;padding:12px 13px;min-height:44px}
+.campaign-filter-details[open] summary,.onboarding-profile-details[open] summary{border-bottom:1px solid #dce4f1}
+.campaign-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:13px}
+.campaign-discovery>p{font-size:13px;margin:10px 0 0}
+.campaign-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.campaign-discovery-card{display:flex;flex-direction:column;min-width:0}
+.campaign-discovery-card h2{margin:10px 0 6px;overflow-wrap:anywhere}
+.campaign-discovery-card>p{font-size:14px;line-height:1.5;margin:5px 0;overflow-wrap:anywhere}
+.campaign-card-meta{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#536686;font-size:12px;font-weight:710}
+.campaign-card-meta>span:last-child{background:#edf1f9;border-radius:6px;padding:4px 7px;font-size:11px;text-transform:capitalize;color:#44587a}
+.campaign-card-funding{color:#455571;font-variant-numeric:tabular-nums}
+.campaign-card-funding strong{font-size:23px;font-weight:790;color:var(--app-ink);letter-spacing:-.04em}
+.campaign-card-funding span{color:#657790;font-size:12px}
+.campaign-discovery-card .actions{margin-top:auto!important;padding-top:13px;display:flex;gap:7px}
+.campaign-discovery-card .actions>a:first-child{flex:1 1 120px}
+.onboarding-form{max-width:690px}
+.onboarding-form>.form{padding:21px!important;gap:18px}
+.onboarding-form>.form>.onboarding-section{padding:0;border:0;margin:0}
+.onboarding-form .onboarding-section legend{color:var(--app-ink);font-size:16px;letter-spacing:-.02em}
+.onboarding-selection-count{margin:5px 0 0}
+.onboarding-form .interest-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.onboarding-form .interest-option{border:1px solid #dce4f0;border-radius:11px;background:#fff;padding:11px;min-height:50px;font-size:14px;text-wrap:balance}
+main:not(:has(.home-page)) .interest-option:has(input:checked){background:#e9efff;border-color:#8ba7ed;color:#294caa}
+main:not(:has(.home-page)) .interest-option input{accent-color:var(--app-primary)}
+.onboarding-profile-details{margin:0}
+.onboarding-profile-body{display:grid;gap:13px;padding:13px}
+.onboarding-profile-body>p{overflow-wrap:anywhere;margin:0}
+.onboarding-form>.form>.actions{margin:0!important}
+.onboarding-form>.form>.actions>button{width:100%;font-size:16px!important;min-height:49px!important}
+.admin-section-nav a,.admin-quicklinks .btn,.legislation-tabs>a[aria-current=page]{border-radius:9px}
+.admin-section-nav a,.legislation-tabs>a[aria-current=page]{background:#e9efff;color:var(--app-primary-dark)}
+@media(max-width:900px){
+ header.workspace-header{min-height:59px;padding:0 15px}
+ header.workspace-header .brand{font-size:19px;padding:8px 0;gap:8px}
+ .workspace-header .brand .brand-mark{width:30px;height:30px;flex-basis:30px;border-radius:9px}
+ .workspace-header .brand .brand-mark svg{width:19px;height:19px}
+ .workspace-navigation{bottom:0;border-top:1px solid #dce4f0;background:#fff;padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -7px 22px #17223b0d}
+ .workspace-primary{gap:2px}
+ .workspace-nav-link{font-size:11px;min-height:58px;padding:7px 2px 5px;border-radius:10px;gap:5px;line-height:1.1}
+ .workspace-nav-link.selected{box-shadow:none;background:#eaf0ff;color:var(--app-primary-dark)}
+ .workspace-nav-link svg{width:21px;height:21px}
+ .workspace-more{bottom:calc(74px + env(safe-area-inset-bottom));right:10px}
+ body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)){padding:17px 14px calc(100px + env(safe-area-inset-bottom))}
+ body:has(.workspace-header) main:has(.bill-review-workspace){padding:15px 13px calc(100px + env(safe-area-inset-bottom))}
+}
+@media(max-width:650px){
+ .bill-review-header-top{margin:0 0 10px}
+ .bill-review-header-top h1{font-size:25px!important}
+ .briefing-preferences{padding:9px;min-height:43px}
+ .briefing-search{padding:4px 4px 4px 10px;border-radius:11px}
+ .briefing-search button{padding:10px 13px;min-height:44px}
+ .bill-review-header .briefing-tabs{margin:9px 0 11px;padding:3px;border-radius:11px;gap:2px}
+ .briefing-tabs a{font-size:12px;padding:11px 2px;min-height:42px;border-radius:8px}
+ .bill-review-pagination{padding-bottom:8px}
+ .bill-review-pagination>a,.bill-review-pagination>.bill-nav-disabled{font-size:11px;padding:0 6px;min-height:42px;gap:1px}
+ .bill-review-count{font-size:11px}
+ .bill-swipe-hints{font-size:11px;padding:0 2px}
+ .bill-swipe-review{gap:8px}
+ .bill-swipe-stage{border-radius:15px;box-shadow:0 3px 12px #1d326110}
+ .bill-swipe-surface{padding:15px 13px 12px;border-radius:14px}
+ .bill-swipe-surface>h2,.bill-review-story:not(:has(.bill-swipe-review))>h2{font-size:clamp(24px,6.2vw,29px)!important;line-height:1.18;margin:10px 0 10px!important}
+ .bill-review-summary{font-size:15px;line-height:1.52}
+ .bill-review-latest{margin:9px 0;padding:10px}
+ .bill-review-latest>p{font-size:13px}
+ .briefing-meta{font-size:11px;gap:5px 7px}
+ .bill-review-number{font-size:12px}.bill-review-number>span{font-size:11px}
+ .bill-choice-group{padding:10px;border-radius:13px}
+ .bill-choice-heading{margin-bottom:8px}.bill-choice-heading h3{font-size:14px}
+ .bill-position-buttons{gap:6px}
+ .bill-position-buttons button,.bill-swipe-choices .bill-position-buttons button{min-height:65px;font-size:13px;padding:7px 4px;gap:5px;border-radius:10px}
+ .bill-position-buttons button svg{width:22px;height:22px}
+ .bill-swipe-review+.bill-review-actions{margin:9px 0 0}
+ .bill-panel-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .bill-panel-link{min-height:70px;padding:10px 9px;gap:7px;align-items:center;border-radius:12px}
+ .bill-panel-link>span{gap:2px}
+ .bill-panel-link strong{font-size:13px;line-height:1.25}
+ .bill-panel-link small{display:none}
+ .bill-panel-link>svg:first-child{width:20px;height:20px}
+ .bill-panel-link>svg:last-child{width:14px;height:14px}
+ .bill-extra-panel{padding:14px}
+ .bill-review-story:not(:has(.bill-swipe-review)){padding:14px}
+ .campaign-search-row{grid-template-columns:1fr 1fr;gap:8px}
+ .campaign-search-row label:first-child{grid-column:1/-1}
+ .campaign-search-row>.btn{font-size:12px!important;padding:10px 8px!important;white-space:normal;text-align:center}
+ .campaign-filters,.campaign-discovery-grid{grid-template-columns:1fr}
+ .campaign-card-meta{gap:7px}
+ .onboarding-form>.form{padding:14px!important}
+ .onboarding-form .interest-options{gap:7px}
+ .onboarding-form .interest-option{font-size:13px;padding:9px;min-height:48px}
+}
+@media(max-width:360px){.workspace-nav-link{font-size:10px}.briefing-tabs a{font-size:11px}.bill-swipe-hints{font-size:10px}.bill-panel-link>svg:last-child{display:none}.bill-panel-link strong{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.bill-position-buttons,.workspace-nav-link{transition:none!important}}
+
+.campaign-search-row:not(:has(a[href="/campaigns/propose"])){grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:650px){.campaign-search-row:not(:has(a[href="/campaigns/propose"])){grid-template-columns:1fr}.campaign-search-row:not(:has(a[href="/campaigns/propose"])) label{grid-column:auto}}
+
+@media(max-width:650px){
+ .bill-panel-link{overflow-wrap:normal;word-break:normal}
+ .bill-panel-link>span{overflow-wrap:break-word}
+ .bill-choice-group .bill-position-buttons button{width:100%}
+}

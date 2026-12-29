@@ -74,6 +74,10 @@ try{
   await page.getByRole('button',{name:'Search',exact:true}).click();
   const story=page.locator('.bill-review-story').filter({has:page.getByRole('heading',{name:'QA Feed Workspace Bill',exact:true})});
   await story.waitFor();
+  assert.equal(await story.getByRole('button',{name:'No opinion',exact:true}).getAttribute('aria-pressed'),'false');
+  const positionTargets=await story.getByRole('group',{name:'Choose your position'}).getByRole('button').evaluateAll(buttons=>buttons.map(b=>({height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width})));
+  assert(positionTargets.every(b=>b.height>=44&&b.width>=44),JSON.stringify(positionTargets));
+  if(width===375){await page.setViewportSize({width:320,height:750});await viewportCheck(page);await page.screenshot({path:'qa-results/workspace-ui/recipient-320.png'});await page.setViewportSize({width,height:900});}
   await story.getByRole('button',{name:'Support',exact:true}).click();
   await story.getByRole('button',{name:'Support',exact:true,pressed:true}).waitFor();
   const stance=await service.from('legislation_stances').select('stance').eq('user_id',citizen.id).eq('bill_code',fixtureCode).single();assert.ifError(stance.error);assert.equal(stance.data.stance,'SUPPORT');
@@ -174,5 +178,5 @@ try{
  await b.page.keyboard.press('Escape');
  await b.page.screenshot({path:'qa-results/workspace-ui/admin-1280.png'});
  await b.context.close();
- console.log('Workspace QA passed: one-bill review, touchscreen swipe right/left, accidental/cancelled swipe prevention, automatic next-bill navigation, support/oppose/no opinion buttons, details/news panels, direct follow, prefilled proposal, role-specific navigation, lobbyist-only links, and responsive width checks.');
+ console.log('Voter-first responsive layout and role separation verified. Workspace QA passed: one-bill review, touchscreen swipe right/left, accidental/cancelled swipe prevention, automatic next-bill navigation, support/oppose/no opinion buttons, details/news panels, direct follow, prefilled proposal, role-specific navigation, lobbyist-only links, and responsive width checks.');
 }finally{await browser.close();}

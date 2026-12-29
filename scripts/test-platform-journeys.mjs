@@ -260,6 +260,8 @@ try {
   await step('citizen-login', 'Citizen', 'Sign in and complete onboarding/profile at 390px', ['setup'], async () => {
     await signIn('Citizen', '/onboarding', 390);
     const p = await visit('Citizen', '/onboarding', heading('Make CivicRaise yours'));
+    assert.equal(await p.getByLabel(/Full name/).isVisible(),false);
+    await p.getByText('Optional profile details',{exact:true}).click();
     await p.getByLabel(/Full name/).fill('QA Citizen Updated');
     await p.getByLabel('City', { exact: true }).fill('Washington');
     await p.getByLabel('State or territory').selectOption('DC');

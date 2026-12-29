@@ -1,11 +1,12 @@
 import './globals.css';
 import './workspace.css';
+import './modern.css';
 import { SiteHeader, SiteGuide } from '@/components/SiteChrome';
 import SiteAnalytics from '@/components/SiteAnalytics';
 
 export const metadata = {
   title: 'CivicRaise',
-  description: 'Federal advocacy marketplace',
+  description: 'Follow federal legislation, read the facts, and save private positions.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
