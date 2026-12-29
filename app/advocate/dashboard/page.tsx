@@ -228,7 +228,7 @@ export default function LobbyistDashboard() {
       <p className="muted">
         {profile?.firm_name || user?.email || 'Your firm'}
         {' · '}Verification: {loading ? 'loading…' : profileError ? 'unavailable' : profile?.verification_status || 'profile not started'}
-      </p>
+      </p><div className="actions"><Link className="btn" href="/messages">Campaign messages</Link><Link className="btn" href="/legislation/discover">Legislative intelligence</Link><Link className="btn" href="/feedback">Beta feedback</Link></div>
       </div>
       {message && <div className="notice">{message}</div>}
       {!loading && !profileError && String(profile?.verification_status || 'pending').toLowerCase() !== 'verified' && (

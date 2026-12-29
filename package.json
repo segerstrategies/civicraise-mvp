@@ -12,7 +12,8 @@
     "test:deadlines": "node --test tests/deadlines.test.mjs tests/submissions.test.mjs",
     "test:demo-proposals": "node --test tests/demo-proposals.test.mjs tests/demo-marketplace.test.mjs tests/demo-runner.test.mjs",
     "test:db": "bash scripts/test-db.sh",
-    "test:auth": "node --test tests/oauth.test.mjs"
+    "test:auth": "node --test tests/oauth.test.mjs",
+    "test:intelligence": "node --test tests/intelligence.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",

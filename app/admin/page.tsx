@@ -315,7 +315,7 @@ export default function Admin() {
       <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
       <h1>Operations console</h1></div>
 
-      <p><Link href="/admin/demo-personas" className="btn">View demo personas</Link></p>
+      <div className="actions"><Link href="/admin/demo-personas" className="btn">View demo personas</Link><Link href="/admin/insights" className="btn primary">Beta insights & feedback</Link><Link href="/admin/invitations" className="btn">Beta invitations</Link></div>
 
       {msg && <div className="notice">{msg}</div>}
 

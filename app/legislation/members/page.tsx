@@ -1,0 +1,11 @@
+import Link from "next/link";
+import {currentCongress} from "@/lib/congress";
+import {members} from "@/lib/intelligence";
+import {createClient} from "@/lib/supabase-server";
+export default async function Members({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const p=await searchParams,c=currentCongress(),sb=await createClient(),user=(await sb?.auth.getUser())?.data.user;
+ const profile=user?await sb!.from("profiles").select("state").eq("id",user.id).maybeSingle():null;
+ const selected=p.state===undefined?profile?.data?.state:p.state,r=await members(process.env.CONGRESS_API_KEY,c,selected,p.page);
+ const href=(page:number)=>"/legislation/members?"+new URLSearchParams({page:String(page),state:r.state});
+ return <><div className="interior-intro"><Link href="/legislation/discover">Congressional intelligence</Link><h1>Members of Congress & voting records</h1><p className="muted">Filter by state. Choose the appropriate House district; state alone does not establish a constituent's district. Use the official roll-call records to verify individual votes.</p><div className="actions"><a className="btn" href="https://clerk.house.gov/Votes">House roll calls</a><a className="btn" href="https://www.senate.gov/legislative/votes_new.htm">Senate roll calls</a><a className="btn" href="https://www.house.gov/representatives/find-your-representative">Find my district</a></div></div><form className="card form" action="/legislation/members"><label>Two-letter state code (blank = all)<input name="state" maxLength={2} pattern="[A-Z]{2}" defaultValue={r.state}/></label><button className="btn">Find members</button></form><p role="status">{r.available?r.items.length+" official member records on page "+r.page:"Member records unavailable"}</p>{r.items.map(m=><article className="card" key={m.id}><h2>{m.name}</h2><p>{m.party} · {m.state}{m.district!==null?" · House district "+(m.district===0?"At-large":m.district):""}</p><a href={"https://bioguide.congress.gov/search/bio/"+m.id} target="_blank" rel="noreferrer">Official biography</a></article>)}<div className="actions">{r.page>1&&<Link className="btn" href={href(r.page-1)}>Previous</Link>}{r.hasNext&&r.page<999&&<Link className="btn" href={href(r.page+1)}>Next</Link>}</div></>;
+}
