@@ -37,7 +37,7 @@ run_suite() {
   fi
   echo "::endgroup::"
 }
-for suite in admin_workflow test_pledges campaign_engagement v01_atomic_review campaign_setup_guards demo_persona_budget legacy_function_security registration_required admin_mfa beta_intelligence bill_discussions_and_floor; do
+for suite in admin_workflow test_pledges campaign_engagement v01_atomic_review campaign_setup_guards demo_persona_budget legacy_function_security registration_required admin_mfa beta_intelligence bill_discussions_and_floor beta_inbox_sponsor_metrics; do
   run_suite "$suite"
 done
 
@@ -55,7 +55,7 @@ role_report() {
 role_report Citizen 'Fixture registration, profile and campaign access, pledge, review, voting' registration_required test_pledges campaign_engagement v01_atomic_review
 role_report Advocate 'RFP access, verified bid, award status, contract, milestone submission' v01_atomic_review admin_workflow
 role_report Admin 'Campaign setup, verification, bid selection, disputes, ratification' campaign_setup_guards admin_workflow v01_atomic_review admin_mfa
-role_report Security 'Guest denial, permissions, legacy RPC restrictions, MFA' registration_required legacy_function_security admin_mfa v01_atomic_review beta_intelligence bill_discussions_and_floor
+role_report Security 'Guest denial, permissions, legacy RPC restrictions, MFA' registration_required legacy_function_security admin_mfa v01_atomic_review beta_intelligence bill_discussions_and_floor beta_inbox_sponsor_metrics
 role_report Auditor 'Test budgets, pledge ledger linkage, ratification audit, atomic rollback' demo_persona_budget test_pledges v01_atomic_review admin_workflow
 printf '\nDatabase integration results; the separate Chromium check covers registration UI and restricted demo routes. Authentication is modeled using local test fixtures, not live email or production accounts.\n' >> "$report"
 cat "$report"

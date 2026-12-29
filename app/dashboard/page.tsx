@@ -26,7 +26,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const [profile,advocate,curatedResult]=await Promise.all([
   sb.from('profiles').select('role,interest_areas').eq('id',user.id).maybeSingle(),
   sb.from('advocate_profiles').select('id').eq('id',user.id).maybeSingle(),
-  sb.from('legislation_items').select('bill_code,title,summary,issue_areas,source_url,bill_status,latest_action,verified_at').eq('published',true).order('title').limit(100),
+  sb.from('legislation_items').select('bill_code,title,summary,issue_areas,source_url,bill_status,latest_action,verified_at').eq('published',true).order('verified_at',{ascending:false,nullsFirst:false}).order('title').limit(1000),
  ]);
  const interests:string[]=Array.isArray(profile.data?.interest_areas)?profile.data.interest_areas.filter((x:unknown):x is string=>typeof x==='string'):[];
  const lobbyist=profile.data?.role==='advocate'||!!advocate.data;
@@ -60,12 +60,12 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
   unavailable=result.unavailable;hasNext=result.hasNext;
   coverage='Latest-action candidates · '+result.scanned+' measures checked on source page '+sourcePage+'. Not a complete inventory of outstanding referrals.';
  }else{
-  const exactId=exactBillId(query,congress);
+  const exactId=validBillId(query)?query:exactBillId(query,congress);
   if(exactId){
    exact=true;const live=await latestBill(key,exactId);unavailable=!live;
-   const old=currentCurated.filter(s=>s.id===exactId);
+   const old=curated.filter(s=>s.id===exactId);
    stories=mergeStories(live?[{...live,code:codeOf(live.id),areas:[],origin:'official'}]:[],old);
-   coverage='Direct bill-number lookup · Congress '+congress+'.';
+   coverage='Direct bill-number lookup · Congress '+exactId.split('/')[0]+'.';
   }else{
    const result=await catalog(key,congress,measureType,String(sourcePage),query);
    unavailable=!result.available;hasNext=result.hasNext;
@@ -85,7 +85,8 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const canPrev=!exact&&(sourcePage>1||sliced.page>1),canNext=!exact&&(sliced.page<sliced.total||(hasNext&&sourcePage<999));
  const previous=href(view,sliced.page>1?sourcePage:Math.max(1,sourcePage-1),sliced.page>1?sliced.page-1:999,query,'','',measureType);
  const next=href(view,sliced.page<sliced.total?sourcePage:sourcePage+1,sliced.page<sliced.total?sliced.page+1:1,query,'','',measureType);
- const story=sliced.items[0];
+ let story=sliced.items[0];
+ if(story&&exact&&watchedIds.has(story.id)&&story.origin==='official'){const saved=await sb.from('legislative_watchlist').select('last_seen_date,last_seen_action').eq('bill_id',story.id).eq('user_id',user.id).maybeSingle();if(saved.data)story={...story,changed:!!(story.date&&story.action&&(story.date!==saved.data.last_seen_date||story.action!==saved.data.last_seen_action))};}
  const stanceResult=canSavePosition&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
  const billContent=story?<>
     <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Stored · not live':story.stage==='See official action'?'Official record':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>

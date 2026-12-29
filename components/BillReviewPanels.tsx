@@ -4,6 +4,7 @@ import {ArrowUpRight,BookOpen,ExternalLink,Newspaper,MessageCircle} from 'lucide
 import {billDetails} from '@/lib/intelligence';
 import {billNews,newsSearchUrl} from '@/lib/bill-news';
 import type {Story} from '@/lib/briefing';
+import SponsorPlacement from '@/components/SponsorPlacement';
 import BillDiscussion from '@/components/BillDiscussion';
 import WatchButton from '@/components/WatchButton';
 import MarkBillSeen from '@/components/MarkBillSeen';
@@ -29,10 +30,7 @@ export default async function BillReviewPanels({story,userId,panel,learnHref,new
   {canViewBoards&&onBoard&&<BillDiscussion key={story.id+'/'+panel} billId={story.id} side={panel==='supporters'?'SUPPORT':'OPPOSE'} userId={userId} position={position} closeHref={closeHref} readOnly={role==='admin'}/>}
   {canViewBoards&&!onBoard&&<section className="bill-sponsor-area" aria-label="Sponsored placements">
    <h3>Sponsored placements</h3>
-   {sponsors?.error?<p role="status">Sponsored placements could not be loaded.</p>:!sponsors?.data?.length?<p className="muted">No sponsored placements for this bill yet.</p>:sponsors.data.map(ad=><article className="bill-sponsored" key={ad.id} aria-label="Paid advertisement">
-    <span className="bill-sponsored-label">Paid advertisement · Paid for by {ad.sponsor} · {ad.side==='SUPPORT'?'Supports':'Opposes'} this bill</span><h4>{ad.headline}</h4><p>{ad.body}</p>
-    {/^https:\/\//i.test(ad.destination_url)&&<a href={ad.destination_url} target="_blank" rel="sponsored noopener noreferrer">Visit sponsor <ExternalLink size={14}/></a>}
-   </article>)}
+   {sponsors?.error?<p role="status">Sponsored placements could not be loaded.</p>:!sponsors?.data?.length?<p className="muted">No sponsored placements for this bill yet.</p>:sponsors.data.map(ad=><SponsorPlacement key={ad.id} ad={ad} track={role==='citizen'}/>)}
    {role==='admin'&&<Link className="btn" href="/admin/discussions">Manage sponsor placements</Link>}
   </section>}
   {panel==='learn'&&<section className="bill-extra-panel" id="bill-extra-panel" aria-label="Bill details">
