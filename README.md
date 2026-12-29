@@ -74,6 +74,10 @@ supabase db push
 
 Then deploy the Next.js application to Vercel with the same two public Supabase environment variables.
 
+## Google and LinkedIn sign-in
+
+See [social sign-in activation and verification](docs/social-sign-in-activation.md) for the provider configuration and beta release checklist. Social providers are offered only when enabled in Supabase Auth.
+
 ## Test workflow
 
 1. Create a citizen account.
