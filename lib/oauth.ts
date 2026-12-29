@@ -59,6 +59,10 @@ export function socialHandoffCookie(origin: string, requested: string | null): s
   return socialNextCookie + '=' + encodeURIComponent(next) + '; Path=' + socialCallbackPath +
     '; Max-Age=900; SameSite=Lax' + (new URL(origin).protocol === 'https:' ? '; Secure' : '');
 }
+/** Call only from the explicit browser sign-in click, never during render. */
+export function persistSocialHandoff(requested: string | null): void {
+  document.cookie = socialHandoffCookie(window.location.origin, requested);
+}
 export function socialHandoffNext(cookieHeader: string | null, origin: string): string | null {
   if (!cookieHeader) return null;
   const cookie = cookieHeader.split(';').map(part => part.trim()).find(part => part.startsWith(socialNextCookie + '='));
