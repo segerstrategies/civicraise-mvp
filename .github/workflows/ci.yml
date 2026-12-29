@@ -44,6 +44,7 @@ jobs:
       - run: npm ci
       - run: npm run lint -- --quiet
       - run: npm run typecheck
+      - run: npm run test:auth
       - run: npm run test:congress
       - run: npm run test:deadlines
       - run: npm run test:demo-proposals
