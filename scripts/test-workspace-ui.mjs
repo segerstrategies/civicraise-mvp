@@ -65,6 +65,11 @@ try{
   const cleared=await service.from('legislation_stances').delete().eq('user_id',citizen.id).eq('bill_code',fixtureCode);assert.ifError(cleared.error);
   const {context,page}=await signIn(citizen,'/dashboard',width);
   const nav=await navCheck(page,['Feed','Campaigns','Watchlist','Messages']);
+  await page.getByRole('link',{name:'My Congress',exact:true}).first().click();
+  await page.getByRole('heading',{name:'My Congress',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'Your congressional district',exact:true}).waitFor();
+  await viewportCheck(page);
+  await nav.getByRole('link',{name:'Feed',exact:true}).click();
   await page.getByRole('heading',{name:'Your legislative feed',exact:true}).waitFor();
   await page.getByRole('link',{name:'Notifications',exact:true}).first().click();await page.getByRole('heading',{name:'Notifications',exact:true}).waitFor();await page.getByRole('heading',{name:'Followed bills',exact:true}).waitFor();await page.getByRole('heading',{name:'Discussion replies',exact:true}).waitFor();await viewportCheck(page);await page.getByRole('link',{name:'Back to feed',exact:true}).click();await page.getByRole('heading',{name:'Your legislative feed',exact:true}).waitFor();
   await page.getByRole('textbox',{name:'Search legislation'}).waitFor();
@@ -179,6 +184,7 @@ try{
  await lobbyistBill.getByRole('link',{name:/Learn more/}).click();
  await lobbyistBill.getByRole('link',{name:'Explore opportunities'}).waitFor();
  assert.equal(await a.page.getByRole('button',{name:'Support',exact:true}).count(),0);
+ assert.equal(await a.page.getByRole('link',{name:'My Congress',exact:true}).count(),0);
  assert.equal(await a.page.getByRole('link',{name:'Start a campaign',exact:true}).count(),0);
  assert.equal(await a.page.getByRole('button',{name:'No opinion',exact:true}).count(),0);
  assert.equal(await a.page.getByTestId('bill-swipe-surface').count(),0);
@@ -217,3 +223,4 @@ try{
  await b.context.close();
  console.log('Voter-first responsive layout and role separation verified. Workspace QA passed: one-bill review, touchscreen swipe right/left, accidental/cancelled swipe prevention, automatic next-bill navigation, support/oppose/no opinion buttons, details/news panels, direct follow, prefilled proposal, role-specific navigation, lobbyist-only links, and responsive width checks.');
 }finally{await browser.close();}
+

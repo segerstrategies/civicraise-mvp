@@ -212,7 +212,7 @@ export default function Auth() {
             <button className="link-button" type="button" disabled={isSubmitting} onClick={() => { setRecovery('resend'); setMessage(''); }}>Resend confirmation</button>
           </div>
           <p className="login-footnote">{signingIn ? 'New to CivicRaise?' : 'Already registered?'} <button type="button" className="link-button" onClick={toggleMode} disabled={isSubmitting}>{signingIn ? 'Create an account' : 'Sign in'}</button></p>
-          <p className="login-test-note">No real payments are processed in this demo. <Link href="/auth/demo-notice">Demo and data-use notice</Link></p>
+          <p className="login-test-note">No real payments are processed in this demo. <Link href="/auth/demo-notice">Demo and data-use notice</Link> · <Link href="/bill-preview/119/hr/22">Preview a public bill</Link></p>
         </div>
       </section>
     </div>

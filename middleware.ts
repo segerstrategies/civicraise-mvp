@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname
-  const publicRoute = path === '/auth' || path === '/auth/callback' || path === '/auth/callback/oauth' || path === '/auth/demo-notice' || path === '/api/health' || path === '/api/cron/demo-personas'
+  const publicBillPreview = ['GET','HEAD'].includes(request.method) && /^\/bill-preview\/1[0-9]{2}\/(hr|s|hjres|sjres|hconres|sconres|hres|sres)\/[1-9]\d{0,6}$/.test(path)
+  const publicRoute = publicBillPreview || path === '/auth' || path === '/auth/callback' || path === '/auth/callback/oauth' || path === '/auth/demo-notice' || path === '/api/health' || path === '/api/cron/demo-personas'
   let response = NextResponse.next({ request })
   if (publicRoute) return withSecurityHeaders(response)
 

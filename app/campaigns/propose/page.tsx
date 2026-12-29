@@ -20,7 +20,7 @@ export default function ProposeCampaignPage() {
   const [bill, setBill] = useState('');
   const [title, setTitle] = useState('');
   const [objective, setObjective] = useState('');
-  const [goal, setGoal] = useState('');
+  const [goal, setGoal] = useState('5000');
   const [sourceUrl, setSourceUrl] = useState('');
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
   const [message, setMessage] = useState('');
@@ -110,7 +110,7 @@ export default function ProposeCampaignPage() {
       setBill('');
       setTitle('');
       setObjective('');
-      setGoal('');
+      setGoal('5000');
       setSourceUrl('');
       setSelectedAreas([]);
       setMessage('Proposal submitted for CivicRaise admin review. Submitting a proposal is free and does not create a campaign or pledge.');
@@ -129,10 +129,10 @@ export default function ProposeCampaignPage() {
   return (
     <div className="onboarding-form">
       <div className="onboarding-intro">
-        <div className="eyebrow">CAMPAIGN INTAKE · FREE</div>
+
         <h1>Propose a campaign</h1>
-        <p className="muted">Suggest a bill and explain the public objective. CivicRaise admins review proposals before a campaign is created. This does not collect money or publish anything automatically.</p>
-        <p className="muted"><strong>What happens next:</strong> An admin reviews your proposal, prepares a campaign and milestones, and may publish it for test pledges. If funding reaches its goal, an advocate opportunity can be opened.</p>
+        <p className="muted">Choose a bill, describe the objective and set a funding goal. Free to propose; nothing is published before review.</p>
+        <p className="muted"><strong>What happens next:</strong> Review → funding → lobbyist proposals → verified work. All funding is simulated.</p>
       </div>
       <form className="card form" onSubmit={submit}>
         <label>Campaign title<input required minLength={5} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="A clear, public-facing title" /></label>

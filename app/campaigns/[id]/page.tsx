@@ -27,6 +27,8 @@ export default function Campaign() {
   const [submitting, setSubmitting] = useState(false);
   const [customAmount, setCustomAmount] = useState('');
   const [saved, setSaved] = useState(false);
+  const [recentUpdates,setRecentUpdates]=useState<{id:string;title:string;body:string;update_type:string;published_at:string}[]>([]);
+  const [updatesUnavailable,setUpdatesUnavailable]=useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,6 +79,8 @@ export default function Campaign() {
 
         setCampaign(foundCampaign);
         setRaised(Number(foundCampaign.raised_cents || 0));
+        const updates=await supabase.from('campaign_updates').select('id,title,body,update_type,published_at').eq('campaign_id',foundCampaign.id).lte('published_at',new Date().toISOString()).order('published_at',{ascending:false}).limit(3);
+        if(cancelled)return;setUpdatesUnavailable(!!updates.error);setRecentUpdates(updates.data||[]);
         try {
           const stored = JSON.parse(window.localStorage.getItem('civicraise:saved-campaigns') || '[]');
           setSaved(Array.isArray(stored) && stored.includes(String(foundCampaign.id || foundCampaign.slug)));
@@ -144,6 +148,8 @@ export default function Campaign() {
   const progress = goal > 0 ? Math.min(100, raised / goal * 100) : 0;
   const milestones = [...(campaign.campaign_milestones || [])]
     .sort((left: any, right: any) => left.sequence - right.sequence);
+  const planned=milestones.reduce((sum:number,m:{amount_cents:unknown})=>sum+Math.max(0,Number(m.amount_cents)||0),0);
+  const status=String(campaign.status||'');
   const acceptingPledges = ['PUBLISHED', 'FUNDING'].includes(campaign.status);
   const rawAmount = amount === 'custom' ? customAmount : amount;
   const total = pledgeCents(rawAmount);
@@ -181,7 +187,7 @@ export default function Campaign() {
       <div className="eyebrow">{campaign.bill} · {campaign.status}</div>
       <h1>{campaign.title}</h1>
       <div className="card" style={{ marginBottom: 18 }}>
-        <div className="eyebrow">FUNDING STATUS</div>
+        <div className="eyebrow">TEST FUNDING STATUS</div>
         <div className="metric">{formatMoney(raised / 100)}</div>
         {goal > 0 ? (
           <>
@@ -217,11 +223,14 @@ export default function Campaign() {
           {Array.isArray(campaign.issue_areas) && campaign.issue_areas.length > 0 && (
             <p className="muted">Issue areas: {campaign.issue_areas.join(' · ')}</p>
           )}
-          <h3>Milestones</h3>
+          <h3>Campaign progress</h3>
+          <ol className="campaign-stage-list"><li><strong>Campaign approved</strong><span>{status==='DRAFT'?'Awaiting publication':'Published or further along'}</span></li><li><strong>Funding goal</strong><span>{goal>0&&raised>=goal?'Test target reached':formatMoney(remaining/100)+' remaining in simulated funding'}</span></li><li><strong>Lobbyist selection and deliverables</strong><span>{status.replaceAll('_',' ').toLowerCase()} · see official campaign updates for details</span></li></ol>
+          <h3>Planned milestone budget</h3>
+          <p className="muted">{formatMoney(planned/100)} allocated in the plan{goal>planned?' · '+formatMoney((goal-planned)/100)+' not yet allocated':''}. These figures are planned amounts, not payments or actual expenses. No real money has moved.</p>
           {milestones.length === 0
             ? <p className="muted">No milestones have been added.</p>
             : milestones.map((milestone: any) => (
-              <div key={milestone.id} style={{ marginBottom: 14 }}>
+              <div key={milestone.id} className="campaign-milestone">
                 <p>{milestone.sequence}. {milestone.name} · {formatMoney(Number(milestone.amount_cents || 0) / 100)} ({goal ? Math.round(Number(milestone.amount_cents || 0) / goal * 100) : 0}% of goal)</p>
                 {milestone.due_at && <p className="muted">Target date: {new Date(milestone.due_at).toLocaleDateString()}</p>}
               </div>
@@ -270,9 +279,11 @@ export default function Campaign() {
               <Link href="/auth" className="btn primary">Sign in</Link>
             </>
           )}
+          {acceptingPledges&&<details className="monthly-preview"><summary>Monthly contribution preview</summary><p>At {formatMoney(selectedAmount)} per month, twelve contributions would total {formatMoney(selectedAmount*12)}. Recurring billing is not available in this beta; no subscription or charge is created.</p></details>}
           {message && <p className="muted" role="status" aria-live="polite">{message}</p>}
         </div>
       </div>
+      <section className="card campaign-recent-updates"><h2>Latest campaign activity</h2>{updatesUnavailable?<p role="status">Activity could not be loaded.</p>:!recentUpdates.length?<p className="muted">No published campaign updates yet.</p>:recentUpdates.map(u=><article key={u.id} className="campaign-milestone"><time>{new Date(u.published_at).toLocaleDateString()}</time><h3>{u.title}</h3><p>{u.body.length>280?u.body.slice(0,277)+'…':u.body}</p><Link href={'/campaigns/'+(campaign.slug||campaign.id)+'/updates#update-'+u.id}>Read update</Link></article>)}<Link href={'/campaigns/'+(campaign.slug||campaign.id)+'/updates'} className="btn">All campaign updates</Link></section>
     </>
   );
 }
