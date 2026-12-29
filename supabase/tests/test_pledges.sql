@@ -4,9 +4,12 @@ begin;
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000101', 'pledge-citizen@example.invalid');
 
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns (id, slug, title, status, goal_cents) values
   ('00000000-0000-0000-0000-000000000110', 'pledge-open-test', 'Open pledge test', 'PUBLISHED', 10000),
   ('00000000-0000-0000-0000-000000000111', 'pledge-closed-test', 'Closed pledge test', 'CONTRACT_ACTIVE', 10000);
+alter table public.campaigns enable trigger campaign_goal_floor;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000101', true);
 set local role authenticated;

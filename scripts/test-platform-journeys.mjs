@@ -260,13 +260,15 @@ try {
   await step('citizen-login', 'Citizen', 'Sign in and complete onboarding/profile at 390px', ['setup'], async () => {
     await signIn('Citizen', '/onboarding', 390);
     const p = await visit('Citizen', '/onboarding', heading('Make CivicRaise yours'));
+    assert.equal(await p.getByLabel(/Full name/).isVisible(),false);
+    await p.getByText('Optional profile details',{exact:true}).click();
     await p.getByLabel(/Full name/).fill('QA Citizen Updated');
     await p.getByLabel('City', { exact: true }).fill('Washington');
     await p.getByLabel('State or territory').selectOption('DC');
     await p.getByRole('checkbox').first().check();
     await p.locator('form').getByRole('button', { name: /save|continue|finish/i }).click();
     await p.waitForURL(BASE + '/dashboard');
-    await visit('Citizen', '/dashboard', heading('Your CivicRaise activity'));
+    await visit('Citizen', '/dashboard', heading('Your legislative feed'));
     const profile = await row('profiles','id',users.Citizen.id);
     assert.equal(profile.full_name, 'QA Citizen Updated');
     assert(profile.onboarding_completed_at && profile.interest_areas.length);
@@ -274,9 +276,12 @@ try {
   });
 
   await step('stance', 'Citizen', 'Record and update a private legislation stance', ['citizen-login'], async () => {
-    const p = await visit('Citizen','/legislation', q => q.getByRole('button',{name:'Support',exact:true}).first());
+    const y=new Date().getUTCFullYear();let sy=y%2?y:y-1;if(Date.now()<Date.UTC(sy,0,3,17))sy-=2;
+    const cg=119+(sy-2025)/2,suffix=cg%100>=11&&cg%100<=13?'th':({1:'st',2:'nd',3:'rd'}[cg%10]||'th'),qaCode='H.R. 9999998';
+    const seeded=await service.from('legislation_items').insert({bill_code:qaCode,title:'QA Journey Bill',summary:'Local test only.',issue_areas:['Education'],source_url:'https://www.congress.gov/bill/'+cg+suffix+'-congress/house-bill/9999998',bill_status:'Introduced',latest_action:new Date().toISOString().slice(0,10)+': Referred to committee.',verified_at:new Date().toISOString().slice(0,10),published:true});assert.ifError(seeded.error);
+    const p = await visit('Citizen','/dashboard?view=latest&q='+encodeURIComponent(qaCode), q => q.getByRole('button',{name:'Support',exact:true}).first());
     await p.getByRole('button',{name:'Support',exact:true}).first().click();
-    await p.getByRole('button',{name:'Clear response',exact:true}).first().waitFor();
+    await p.getByRole('button',{name:'Support',exact:true,pressed:true}).first().waitFor();
     const changes = await rows('legislation_stances','user_id',users.Citizen.id);
     assert.equal(changes.length,1); assert.equal(changes[0].stance,'SUPPORT');
     await p.getByRole('button',{name:'Oppose',exact:true}).first().click();
@@ -291,13 +296,13 @@ try {
     const p = await visit('Citizen','/campaigns/propose',q => q.getByLabel('Campaign title'));
     await p.getByLabel('Campaign title').fill(title);
     await p.getByLabel('Public objective').fill(proposal);
-    await p.getByLabel(/Proposed fundraising target/).fill('100');
+    await p.getByLabel(/Proposed fundraising target/).fill('5000');
     await p.getByRole('checkbox').first().check();
     await p.getByRole('button',{name:'Submit proposal'}).click();
     await p.getByText(title,{exact:true}).waitFor();
     const rowData = await row('campaign_proposals','submitted_by',users.Citizen.id);
     assert.equal(rowData.title,title); assert.equal(rowData.status,'SUBMITTED');
-    return 'Submitted $100 fictional campaign intake; awaiting admin review.';
+    return 'Submitted $5,000 fictional campaign intake; awaiting admin review.';
   });
 
   await step('admin-login','Admin','Sign in to operations console', ['setup'], async () => {
@@ -307,7 +312,7 @@ try {
   });
   await step('outsider-login','Security','Authenticate ordinary non-backer; reject admin and role escalation', ['setup'], async () => {
     await signIn('Outsider','/dashboard',768);
-    const p = await visit('Outsider','/dashboard',heading('Your CivicRaise activity'));
+    const p = await visit('Outsider','/dashboard',heading('Your legislative feed'));
     await deny(p,'/api/admin/select-bid',{bidId:'00000000-0000-4000-8000-000000000001'},403);
     await deny(p,'/api/admin/advocate',{advocateId:users.Advocate.id,status:'verified'},403);
     const sb = createClient(API, ANON, { auth: {persistSession:false,autoRefreshToken:false} });
@@ -328,36 +333,37 @@ try {
     assert.equal(campaign.status,'DRAFT');
     await p.locator('#campaign-select').selectOption(campaign.id);
     await p.getByLabel('RFP title').fill('QA — Advocacy RFP');
-    await p.getByLabel('RFP budget in dollars').fill('100');
+    await p.getByLabel('RFP budget in dollars').fill('5000');
     await p.getByRole('button',{name:'Save RFP',exact:true}).click();
     await p.getByText('RFP saved:',{exact:false}).waitFor();
     await p.getByLabel('Milestone name').fill('QA policy briefing');
-    await p.getByLabel('Milestone amount in dollars').fill('100');
+    await p.getByLabel('Milestone amount in dollars').fill('5000');
     await p.getByRole('button',{name:'Add milestone',exact:true}).click();
     await p.getByRole('button',{name:'Send for review'}).waitFor();
     await clickPost(p,p.getByRole('button',{name:'Send for review'}),'/api/admin/advance');
     await clickPost(p,p.getByRole('button',{name:'Publish campaign'}),'/api/admin/advance');
     assert.equal((await row('campaigns','id',campaign.id)).status,'PUBLISHED');
     rfp=await row('rfps','campaign_id',campaign.id);
-    assert.equal(Number(rfp.budget_cents),10000);
+    assert.equal(Number(rfp.budget_cents),500000);
     assert.equal((await rows('campaign_milestones','campaign_id',campaign.id)).length,1);
-    return 'Draft created via approval, $100 RFP and matching milestone saved, campaign published.';
+    return 'Draft created via approval, $5,000 RFP and matching milestone saved, campaign published.';
   });
 
-  await step('pledge','Citizen','Discover published campaign, save it, and pledge $100 mock funds', ['citizen-login','approve'], async () => {
+  await step('pledge','Citizen','Discover published campaign, save it, and pledge $5,000 mock funds', ['citizen-login','approve'], async () => {
     const p = await visit('Citizen','/campaigns',q=>q.getByText(title,{exact:true}).first());
     await p.locator('article').filter({has:p.getByRole('heading',{name:title,exact:true})}).getByRole('link',{name:'View campaign'}).click();
     await p.getByRole('heading',{name:title,exact:true}).waitFor();
     await p.getByRole('button',{name:'Save campaign',exact:true}).click();
     await p.getByRole('button',{name:'Saved campaign',exact:true}).waitFor();
-    await p.getByLabel('Suggested pledge').selectOption('100');
-    await clickPost(p,p.getByRole('button',{name:'Test pledge $100.00',exact:true}),'/api/test-pledge');
+    await p.getByLabel('Suggested pledge').selectOption('custom');
+    await p.getByLabel('Custom amount (USD)').fill('5000');
+    await clickPost(p,p.getByRole('button',{name:'Test pledge $5,000.00',exact:true}),'/api/test-pledge');
     pledge=await row('pledges','campaign_id',campaign.id);
-    assert.equal(pledge.provider,'mock'); assert.equal(Number(pledge.amount_cents),10000);
+    assert.equal(pledge.provider,'mock'); assert.equal(Number(pledge.amount_cents),500000);
     const c=await row('campaigns','id',campaign.id);
-    assert.equal(c.status,'FUNDED'); assert.equal(Number(c.raised_cents),10000);
-    await visit('Citizen','/dashboard',q=>q.getByText(title,{exact:false}).first());
-    return 'Saved campaign locally; one mock $100 pledge recorded; campaign FUNDED; dashboard reflects activity.';
+    assert.equal(c.status,'FUNDED'); assert.equal(Number(c.raised_cents),500000);
+    await visit('Citizen','/dashboard/activity',q=>q.getByText(title,{exact:false}).first());
+    return 'Saved campaign locally; one mock $5,000 pledge recorded; campaign FUNDED; dashboard reflects activity.';
   });
   await step('advocate-login','Advocate','Sign in and update advocate profiles', ['setup'], async () => {
     for (const [name,width] of [['Advocate',1280],['Competitor',430]]) {
@@ -379,7 +385,7 @@ try {
     assert.equal(credit[0].reference_id,pledge.id);
     assert.equal(Number(credit[0].amount_cents),Number(c.raised_cents));
     assert.equal(pledge.provider,'mock');
-    return 'Observed one $100 mock pledge, one matching linked ledger entry, and $100 raised.';
+    return 'Observed one $5,000 mock pledge, one matching linked ledger entry, and $5,000 raised.';
   });
   await step('open-rfp','Admin','Open funded RFP and verify both advocates', ['approve','pledge','admin-login','advocate-login'], async () => {
     const p=await adminCampaign();
@@ -393,7 +399,7 @@ try {
     return 'Both fixture advocates verified; RFP opened after mock funding goal met.';
   });
   await step('bid','Advocate','Real advocate and competitor sign in, browse and bid', ['setup','open-rfp'], async () => {
-    for (const [name,amount] of [['Advocate','90'],['Competitor','95']]) {
+    for (const [name,amount] of [['Advocate','4500'],['Competitor','4750']]) {
       await visit(name,'/advocate/rfps',q=>q.getByText(rfp.title,{exact:true}).first());
       const p=await visit(name,'/advocate/rfps/'+rfp.slug,heading(rfp.title));
       await p.getByLabel('Bid amount').fill(amount);
@@ -405,8 +411,8 @@ try {
     const bids=await rows('bids','rfp_id',rfp.id);
     assert.equal(bids.length,2);
     firstBid=bids.find(b=>b.advocate_id===users.Advocate.id);
-    assert.equal(Number(firstBid.amount_cents),9000);
-    return 'Two competing test bids ($90 and $95); dashboard shows submitted work.';
+    assert.equal(Number(firstBid.amount_cents),450000);
+    return 'Two competing test bids ($4,500 and $4,750); dashboard shows submitted work.';
   });
 
   // A second real UI workflow runs while the first campaign is accepting bids.
@@ -414,7 +420,7 @@ try {
     const p=await visit('Citizen','/campaigns/propose',q=>q.getByLabel('Campaign title'));
     await p.getByLabel('Campaign title').fill(secondTitle);
     await p.getByLabel('Public objective').fill('Fictional second QA campaign to exercise independent competing RFPs.');
-    await p.getByLabel(/Proposed fundraising target/).fill('100');
+    await p.getByLabel(/Proposed fundraising target/).fill('5000');
     await p.getByRole('checkbox').first().check();
     await p.getByRole('button',{name:'Submit proposal'}).click();
     await p.getByText(secondTitle,{exact:true}).waitFor();
@@ -430,11 +436,11 @@ try {
     await p.locator('#campaign-select').selectOption(secondCampaign.id);
     await p.getByRole('heading',{name:secondTitle,exact:true}).waitFor();
     await p.getByLabel('RFP title').fill('QA — Competing advocacy RFP');
-    await p.getByLabel('RFP budget in dollars').fill('100');
+    await p.getByLabel('RFP budget in dollars').fill('5000');
     await p.getByRole('button',{name:'Save RFP',exact:true}).click();
     await p.getByText('RFP saved:',{exact:false}).waitFor();
     await p.getByLabel('Milestone name').fill('QA competing briefing');
-    await p.getByLabel('Milestone amount in dollars').fill('100');
+    await p.getByLabel('Milestone amount in dollars').fill('5000');
     await p.getByRole('button',{name:'Add milestone',exact:true}).click();
     await p.getByRole('button',{name:'Send for review'}).waitFor();
     await clickPost(p,p.getByRole('button',{name:'Send for review'}),'/api/admin/advance');
@@ -449,11 +455,12 @@ try {
     const p=await visit('Citizen','/campaigns',q=>q.getByText(secondTitle,{exact:true}).first());
     await p.locator('article').filter({has:p.getByRole('heading',{name:secondTitle,exact:true})}).getByRole('link',{name:'View campaign'}).click();
     await p.getByRole('heading',{name:secondTitle,exact:true}).waitFor();
-    await p.getByLabel('Suggested pledge').selectOption('100');
-    await clickPost(p,p.getByRole('button',{name:'Test pledge $100.00',exact:true}),'/api/test-pledge');
+    await p.getByLabel('Suggested pledge').selectOption('custom');
+    await p.getByLabel('Custom amount (USD)').fill('5000');
+    await clickPost(p,p.getByRole('button',{name:'Test pledge $5,000.00',exact:true}),'/api/test-pledge');
     assert.equal((await row('campaigns','id',secondCampaign.id)).status,'FUNDED');
-    assert.equal(Number((await row('campaigns','id',campaign.id)).raised_cents),10000);
-    return 'Second $100 mock pledge funded a separate campaign; first funding unchanged.';
+    assert.equal(Number((await row('campaigns','id',campaign.id)).raised_cents),500000);
+    return 'Second $5,000 mock pledge funded a separate campaign; first funding unchanged.';
   });
   await step('second-open','Admin','Open a second funded RFP in the same marketplace', ['second-pledge'], async () => {
     const p=await adminCampaign(secondCampaign);
@@ -462,7 +469,7 @@ try {
     return 'Both separate campaigns simultaneously accept bids.';
   });
   await step('second-bid','Advocate','Two advocates bid on the second opportunity', ['second-open','bid'], async () => {
-    for(const [name,amount] of [['Advocate','95'],['Competitor','85']]){
+    for(const [name,amount] of [['Advocate','4750'],['Competitor','4250']]){
       const list=await visit(name,'/advocate/rfps',q=>q.getByText(secondRfp.title,{exact:true}).first());
       await list.getByText(rfp.title,{exact:true}).first().waitFor();
       const p=await visit(name,'/advocate/rfps/'+secondRfp.slug,heading(secondRfp.title));
@@ -472,7 +479,7 @@ try {
       await p.getByRole('link',{name:'Track your bid'}).waitFor();
     }
     for(const r of [rfp,secondRfp]) assert.equal((await rows('bids','rfp_id',r.id)).length,2);
-    return 'Four bids across two simultaneous RFPs; second offers $95 and $85.';
+    return 'Four bids across two simultaneous RFPs; second offers $4,750 and $4,250.';
   });
   await step('second-award','Admin','Award second campaign to the competing advocate', ['second-bid'], async () => {
     const p=await adminCampaign(secondCampaign);
@@ -509,7 +516,7 @@ try {
     const bids=await rows('bids','rfp_id',rfp.id);
     assert.equal(bids.find(b=>b.id===firstBid.id).status,'SELECTED');
     assert.equal(bids.find(b=>b.advocate_id===users.Competitor.id).status,'REJECTED');
-    return 'Awarded one $90 test bid; competitor rejected; exactly one active contract.';
+    return 'Awarded one $4,500 test bid; competitor rejected; exactly one active contract.';
   });
   await step('deliver','Advocate','Open awarded contract and submit milestone deliverable', ['award'], async () => {
     await visit('Advocate','/advocate/contracts',q=>q.getByText(rfp.title,{exact:false}).first());
@@ -584,11 +591,11 @@ try {
       const ps=await rows('pledges','campaign_id',c.id);
       const bs=await rows('bids','rfp_id',r.id);
       const cs=await rows('contracts','rfp_id',r.id);
-      assert.equal(ps.length,1); assert.equal(ps[0].provider,'mock'); assert.equal(Number(ps[0].amount_cents),10000);
+      assert.equal(ps.length,1); assert.equal(ps[0].provider,'mock'); assert.equal(Number(ps[0].amount_cents),500000);
       assert.equal(bs.length,2); assert.equal(cs.length,1); assert.equal(cs[0].advocate_id,expectedAdvocate);
       assert.equal(bs.filter(b=>b.status==='SELECTED').length,1);
     }
-    return 'Two campaigns, two mock pledges ($200 total), four competing bids, two separate contracts and independent dispute outcomes.';
+    return 'Two campaigns, two mock pledges ($10,000 total), four competing bids, two separate contracts and independent dispute outcomes.';
   });
 
   await step('vote','Citizen','Cast and revise dollar-weighted ballot', ['resolved','pledge'], async () => {
@@ -597,8 +604,8 @@ try {
     await clickPost(p,section.getByRole('button',{name:'Reject / challenge',exact:true}),'/api/ratification/vote');
     await clickPost(p,section.getByRole('button',{name:'Approve deliverable',exact:true}),'/api/ratification/vote');
     const vote=await row('ratification_votes','ballot_id',ballot.id);
-    assert.equal(vote.approve,true); assert.equal(Number(vote.pledged_cents),10000);
-    return 'Changed reject to approve; exactly one vote, weighted at $100 test money.';
+    assert.equal(vote.approve,true); assert.equal(Number(vote.pledged_cents),500000);
+    return 'Changed reject to approve; exactly one vote, weighted at $5,000 test money.';
   });
   await step('ratify','Admin','Finalize ratification without payment', ['vote','admin-login'], async () => {
     const p=await adminCampaign();
@@ -618,13 +625,13 @@ try {
     assert.equal(pledges.reduce((sum,x)=>sum+Number(x.amount_cents),0),Number(c.raised_cents));
     const credit=ledger.filter(x=>x.entry_type==='TEST_PLEDGE');
     assert.equal(credit.length,1); assert.equal(credit[0].reference_id,pledge.id);
-    assert.equal(Number(credit[0].amount_cents),10000);
+    assert.equal(Number(credit[0].amount_cents),500000);
     const approval=ledger.find(x=>x.entry_type==='RATIFICATION_APPROVED');
     assert(approval && approval.reference_id===ballot.id && Number(approval.amount_cents)===0);
     const events=await rows('audit_events','entity_id',ballot.id);
     assert(events.some(e=>e.event_type==='RATIFICATION_FINALIZED'));
     assert(!ledger.some(x=>/DISBURSED|PAYMENT|PAYOUT/.test(x.entry_type)));
-    return 'Independent fixture read reconciles $100 mock pledge, zero-value approval, finalization audit and no payout.';
+    return 'Independent fixture read reconciles $5,000 mock pledge, zero-value approval, finalization audit and no payout.';
   });
 
   await step('mfa','Security','Enroll authenticator and enforce new-session MFA', ['admin-login'], async () => {

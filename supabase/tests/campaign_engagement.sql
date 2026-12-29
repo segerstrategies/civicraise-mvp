@@ -6,8 +6,11 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-000000000202', 'engagement-citizen@example.invalid');
 update public.profiles set role = 'admin'
 where id = '00000000-0000-0000-0000-000000000201';
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns (id, slug, title, status, goal_cents) values
   ('00000000-0000-0000-0000-000000000210', 'engagement-test', 'Engagement test campaign', 'PUBLISHED', 10000);
+alter table public.campaigns enable trigger campaign_goal_floor;
 
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000201', true);
 set local role authenticated;

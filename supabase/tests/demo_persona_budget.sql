@@ -4,8 +4,11 @@ insert into auth.users(id,email,raw_user_meta_data)
 values ('10000000-0000-4000-8000-000000000099','budget-fixture@civicraise-test.invalid','{"full_name":"DEMO budget test"}'::jsonb);
 insert into public.demo_personas(user_id,affiliation,background)
 values ('10000000-0000-4000-8000-000000000099','Independent','A fictional profile for testing the simulated budget.');
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns(id,slug,title,goal_cents,raised_cents,status)
 values ('20000000-0000-4000-8000-000000000099','demo-budget-fixture','DEMO budget fixture',100000,0,'PUBLISHED');
+alter table public.campaigns enable trigger campaign_goal_floor;
 insert into public.pledges(campaign_id,user_id,amount_cents,provider)
 values ('20000000-0000-4000-8000-000000000099','10000000-0000-4000-8000-000000000099',9900,'mock');
 do $$ begin

@@ -14,11 +14,14 @@ update public.profiles set role = 'advocate'
 where id in ('00000000-0000-0000-0000-000000000003',
              '00000000-0000-0000-0000-000000000004');
 
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns (id, slug, title, status, goal_cents) values
   ('00000000-0000-0000-0000-000000000010', 'test-funding-transition', 'Funding transition test', 'FUNDING', 10000),
   ('00000000-0000-0000-0000-000000000011', 'test-contract-transition', 'Contract transition test', 'CONTRACT_ACTIVE', 10000),
   ('00000000-0000-0000-0000-000000000012', 'test-bid-award', 'Successful award test', 'BID_REVIEW', 10000),
   ('00000000-0000-0000-0000-000000000013', 'test-bid-rollback', 'Rolled back award test', 'BID_REVIEW', 10000);
+alter table public.campaigns enable trigger campaign_goal_floor;
 
 insert into public.rfps (id, slug, campaign_id, title, budget_cents, status) values
   ('00000000-0000-0000-0000-000000000020', 'test-award-rfp', '00000000-0000-0000-0000-000000000012', 'Successful award RFP', 10000, 'OPEN'),
@@ -28,8 +31,11 @@ insert into public.advocate_profiles (id, firm_name, verification_status) values
   ('00000000-0000-0000-0000-000000000003', 'Test Advocate One', 'verified'),
   ('00000000-0000-0000-0000-000000000004', 'Test Advocate Two', 'verified');
 
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns (id, slug, title, status, goal_cents) values
   ('00000000-0000-0000-0000-000000000015', 'test-backer-deliverable', 'Backer review policy test', 'BACKER_REVIEW', 10000);
+alter table public.campaigns enable trigger campaign_goal_floor;
 
 insert into public.rfps (id, slug, campaign_id, title, budget_cents, status)
 values ('00000000-0000-0000-0000-000000000022', 'test-backer-deliverable-rfp',

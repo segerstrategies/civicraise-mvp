@@ -1,16 +1,15 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import AuthControls from '@/components/AuthControls';
+import {Layers3} from 'lucide-react';
 import Navigation from '@/components/Navigation';
 import CivicRaiseGuide from '@/components/CivicRaiseGuide';
-
-export function SiteHeader() {
-  const pathname = usePathname();
-  if (pathname === '/auth') return null;
-  return <header><Link href="/" className="brand">CIVICRAISE</Link><Navigation/><div className="auth-controls"><AuthControls/></div></header>;
+export function SiteHeader(){
+ const pathname=usePathname();
+ if(pathname==='/auth')return null;
+ return <header className="workspace-header"><Link href="/dashboard" className="brand" aria-label="CivicRaise home"><span className="brand-mark" aria-hidden="true"><Layers3 size={21} strokeWidth={2.4}/></span><span className="brand-wordmark">Civic<span>Raise</span></span></Link><Navigation/><span className="workspace-test-mode">Test money only</span></header>;
 }
-export function SiteGuide() {
-  const pathname = usePathname();
-  return pathname === '/auth' ? null : <CivicRaiseGuide/>;
+export function SiteGuide(){
+ const pathname=usePathname();
+ return pathname==='/feedback'||pathname==='/demo'?<CivicRaiseGuide/>:null;
 }

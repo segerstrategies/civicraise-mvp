@@ -1,230 +1,127 @@
-'use client';
-
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { createClient } from '@/lib/supabase-browser';
+import {ArrowRight,ArrowUpRight,Bookmark,ChevronLeft,ChevronRight,Search,Settings2} from 'lucide-react';
+import {createClient} from '@/lib/supabase-server';
+import {billSource,catalog,latestBill,validBillId,TYPES} from '@/lib/intelligence';
+import {committeeStage,congressBillPath,currentCongress,fetchCommitteePage} from '@/lib/congress';
+import {exactBillId,feedPage,mergeStories,pageSlice,positionKey,rankStories,type Story} from '@/lib/briefing';
+import FeedStoryActions from '@/components/FeedStoryActions';
+import BillReviewPanels,{type ReviewPanel} from '@/components/BillReviewPanels';
+import WatchButton from '@/components/WatchButton';
 
-export default function Dashboard() {
-  const [activityLoaded, setActivityLoaded] = useState(false);
-  const [pledges, setPledges] = useState<any[]>([]);
-  const [email, setEmail] = useState('');
-  const [interestAreas, setInterestAreas] = useState<string[]>([]);
-  const [message, setMessage] = useState('');
-  const [pendingReviews, setPendingReviews] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [signedIn, setSignedIn] = useState(false);
-  const [demoBudget, setDemoBudget] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadDashboard() {
-      try {
-        const supabase = createClient();
-        if (!supabase) {
-          setMessage('Supabase is not configured.');
-          return;
-        }
-
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-        if (cancelled) return;
-        if (authError) {
-          setMessage(authError.message);
-          return;
-        }
-        if (!user) {
-          setMessage('Sign in to see your personal activity.');
-          return;
-        }
-
-        setSignedIn(true);
-        setEmail(user.email ?? '');
-
-        const [{ data: pledgeRows, error: pledgeError }, { data: profile }, { data: demo }] = await Promise.all([
-          supabase
-            .from('pledges')
-            .select('id,amount_cents,created_at,campaign_id,campaigns(title,bill,slug)')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false }),
-          supabase
-            .from('profiles')
-            .select('interest_areas')
-            .eq('id', user.id)
-            .maybeSingle(),
-          supabase.from('demo_personas').select('budget_cents').eq('user_id', user.id).maybeSingle(),
-        ]);
-
-        if (cancelled) return;
-        setDemoBudget(demo ? Number(demo.budget_cents) : null);
-        setInterestAreas(
-          Array.isArray(profile?.interest_areas)
-            ? profile.interest_areas.filter((area: unknown): area is string => typeof area === 'string')
-            : []
-        );
-        if (pledgeError) {
-          setMessage('Your pledge history is unavailable. Refresh to retry.');
-          return;
-        }
-
-        const rows = pledgeRows ?? [];
-        setPledges(rows);
-        setActivityLoaded(true);
-        const campaignIds = Array.from(new Set(
-          rows.map((pledge: any) => pledge.campaign_id).filter(Boolean)
-        ));
-
-        if (campaignIds.length === 0) {
-          setPendingReviews(0);
-          return;
-        }
-
-        const { data: ballots, error: ballotError } = await supabase
-          .from('ratification_ballots')
-          .select('id')
-          .in('campaign_id', campaignIds)
-          .eq('status', 'OPEN');
-
-        if (cancelled) return;
-        if (ballotError) {
-          setMessage('Could not check pending votes. You can still open the review page.');
-          return;
-        }
-
-        const ballotIds = (ballots ?? []).map((ballot: any) => ballot.id);
-        if (ballotIds.length === 0) {
-          setPendingReviews(0);
-          return;
-        }
-
-        const { data: votes, error: voteError } = await supabase
-          .from('ratification_votes')
-          .select('ballot_id')
-          .eq('user_id', user.id)
-          .in('ballot_id', ballotIds);
-
-        if (cancelled) return;
-        if (voteError) {
-          setMessage('Could not check pending votes. You can still open the review page.');
-          return;
-        }
-
-        const votedBallotIds = new Set((votes ?? []).map((vote: any) => vote.ballot_id));
-        setPendingReviews(ballotIds.filter((id: string) => !votedBallotIds.has(id)).length);
-      } catch (error) {
-        if (!cancelled) {
-          setMessage(error instanceof Error ? error.message : 'Could not load your activity.');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    void loadDashboard();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (loading) {
-    return (
-      <>
-        <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
-        <h1>Your CivicRaise activity</h1></div>
-        <div className="card"><p className="muted">Loading your pledges and reviews…</p></div>
-      </>
-    );
+type View='for-you'|'latest'|'committee'|'following';
+const tabs:{id:View;label:string}[]=[{id:'for-you',label:'For you'},{id:'latest',label:'Latest'},{id:'committee',label:'In committee'},{id:'following',label:'Following'}];
+const labels:Record<string,string>={hr:'H.R.',s:'S.',hjres:'H.J.Res.',sjres:'S.J.Res.',hconres:'H.Con.Res.',sconres:'S.Con.Res.',hres:'H.Res.',sres:'S.Res.'};
+function codeOf(id:string){const [,t,n]=id.split('/');return (labels[t]||t.toUpperCase())+' '+n;}
+function splitAction(value:string|null){const action=value||'';const match=action.match(/^(\d{4}-\d{2}-\d{2}):\s*([\s\S]*)$/);return {action:match?match[2]:action,date:match?match[1]:''};}
+function formatDate(date:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';const d=new Date(date+'T12:00:00Z');return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});}
+export default async function Dashboard({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const params=await searchParams;
+ const view:View=tabs.some(t=>t.id===params.view)?params.view as View:'for-you';
+ const query=typeof params.q==='string'?params.q.trim().slice(0,120):'';
+ const measureType=typeof params.type==='string'&&Object.hasOwn(TYPES,params.type)?params.type:'';
+ const panel:ReviewPanel=params.panel==='learn'||params.panel==='news'||params.panel==='supporters'||params.panel==='opponents'?params.panel:'';
+ const sourcePage=feedPage(params.page),congress=currentCongress(),key=process.env.CONGRESS_API_KEY;
+ const sb=await createClient(),user=(await sb?.auth.getUser())?.data.user;
+ if(!sb||!user)return <section className="card"><h1>Your legislative feed</h1><p>Sign in to see your legislative feed.</p><Link className="btn primary" href="/auth?next=%2Fdashboard">Sign in</Link></section>;
+ const [profile,advocate,curatedResult]=await Promise.all([
+  sb.from('profiles').select('role,interest_areas').eq('id',user.id).maybeSingle(),
+  sb.from('advocate_profiles').select('id').eq('id',user.id).maybeSingle(),
+  sb.from('legislation_items').select('bill_code,title,summary,issue_areas,source_url,bill_status,latest_action,verified_at').eq('published',true).order('title').limit(100),
+ ]);
+ const interests:string[]=Array.isArray(profile.data?.interest_areas)?profile.data.interest_areas.filter((x:unknown):x is string=>typeof x==='string'):[];
+ const lobbyist=profile.data?.role==='advocate'||!!advocate.data;
+ const role=profile.error||advocate.error?'unknown':profile.data?.role==='admin'?'admin':lobbyist?'lobbyist':profile.data?.role==='citizen'?'citizen':'unknown';
+ const curated:Story[]=(curatedResult.data||[]).flatMap(row=>{
+  const id=congressBillPath(row.source_url||'');
+  if(!validBillId(id))return [];
+  return [{id,code:codeOf(id),title:row.title,source:billSource(id),...splitAction(row.latest_action),stage:row.bill_status||'Stored record',summary:row.summary||undefined,areas:Array.isArray(row.issue_areas)?row.issue_areas:[],curatedCode:row.bill_code,origin:'curated' as const}];
+ });
+ const currentCurated=curated.filter(s=>s.id.startsWith(congress+'/'));
+ const curatedMatches=(q:string)=>currentCurated.filter(s=>!q||(s.title+' '+s.code+' '+s.action+' '+(s.summary||'')).toLowerCase().includes(q.toLowerCase()));
+ const href=(v:View,page=1,batch=1,q='',extra:ReviewPanel='',bill='',type='')=>'/dashboard?'+new URLSearchParams({view:v,...(q?{q}:{}),...(type?{type}:{}),...(page>1?{page:String(page)}:{}),...(batch>1?{batch:String(batch)}:{}),...(extra?{panel:extra}:{}),...(bill?{bill}:{} )}).toString();
+ let stories:Story[]=[],coverage='',unavailable=false,watchError=false,hasNext=false,watchedIds=new Set<string>(),exact=false;
+ if(view==='following'){
+  const result=await sb.from('legislative_watchlist').select('bill_id,title,last_seen_date,last_seen_action',{count:'exact'}).eq('user_id',user.id).order('created_at',{ascending:false}).order('bill_id').range((sourcePage-1)*12,sourcePage*12-1);
+  watchError=!!result.error;hasNext=(result.count??0)>sourcePage*12;
+  const saved=(result.data||[]).filter(r=>validBillId(r.bill_id));
+  watchedIds=new Set(saved.map(r=>r.bill_id));
+  stories=await Promise.all(saved.map(async row=>{
+   const live=await latestBill(key,row.bill_id),old=curated.find(s=>s.id===row.bill_id);
+   return {...(live?{...live,code:codeOf(row.bill_id)}:{id:row.bill_id,code:codeOf(row.bill_id),title:row.title,source:billSource(row.bill_id),date:row.last_seen_date||'',action:row.last_seen_action||'',stage:'Saved record'}),areas:old?.areas||[],summary:old?.summary,curatedCode:old?.curatedCode,origin:live?'official' as const:'saved' as const,changed:!!(live?.date&&live.action&&(live.date!==row.last_seen_date||live.action!==row.last_seen_action))};
+  }));
+  coverage=(result.count===null?'Your saved bills':result.count+' tracked bills')+' · Updates flagged until reviewed.';
+  unavailable=stories.some(s=>s.origin==='saved');
+ }else if(view==='committee'){
+  const result=await fetchCommitteePage(key,String(sourcePage));
+  stories=mergeStories(result.matches.map(s=>({id:s.id,code:s.code,title:s.title,source:s.source,date:s.actionDate,action:s.latestAction,stage:s.stage,areas:[],origin:'official'})),curated.filter(s=>result.matches.some(m=>m.id===s.id)));
+  // Keep older referrals prominent rather than assuming they are resolved.
+  stories.sort((a,b)=>a.date.localeCompare(b.date)||a.code.localeCompare(b.code));
+  unavailable=result.unavailable;hasNext=result.hasNext;
+  coverage='Latest-action candidates · '+result.scanned+' measures checked on source page '+sourcePage+'. Not a complete inventory of outstanding referrals.';
+ }else{
+  const exactId=exactBillId(query,congress);
+  if(exactId){
+   exact=true;const live=await latestBill(key,exactId);unavailable=!live;
+   const old=currentCurated.filter(s=>s.id===exactId);
+   stories=mergeStories(live?[{...live,code:codeOf(live.id),areas:[],origin:'official'}]:[],old);
+   coverage='Direct bill-number lookup · Congress '+congress+'.';
+  }else{
+   const result=await catalog(key,congress,measureType,String(sourcePage),query);
+   unavailable=!result.available;hasNext=result.hasNext;
+   const official:Story[]=result.bills.map(s=>({...s,code:codeOf(s.id),stage:committeeStage(s.action)||s.stage,areas:[],origin:'official'}));
+   const matches=(result.available?(view==='for-you'&&!query&&!measureType&&sourcePage===1?currentCurated:currentCurated.filter(s=>official.some(o=>o.id===s.id))):(sourcePage===1?curatedMatches(query):[])).filter(s=>!measureType||s.id.split('/')[1]===measureType);
+   stories=mergeStories(official,matches);
+   coverage=result.available?(result.scanned+' official measures checked on source page '+sourcePage+(query?' · Text search covers this page only.':'.')):'Published curated records only · Official source unavailable.';
   }
-
-  if (!signedIn) {
-    return (
-      <>
-        <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
-        <h1>Your CivicRaise activity</h1></div>
-        <div className="card">
-          <p className="muted">{message || 'Sign in to see your personal activity.'}</p>
-          <Link href="/auth" className="btn primary">Sign in</Link>
-        </div>
-      </>
-    );
-  }
-
-  if (!activityLoaded) return (
-    <section className="card">
-      <h1>Your CivicRaise activity</h1>
-      <p role="alert">Could not load your pledge history.</p>
-      <button className="btn" onClick={() => window.location.reload()}>Retry</button>
-    </section>
-  );
-
-  const total = pledges.reduce((sum, pledge) => sum + Number(pledge.amount_cents || 0), 0) / 100;
-
-  return (
-    <>
-      <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
-      <h1>Your CivicRaise activity</h1>
-      {email && <p className="muted">Signed in as {email}</p>}<div className="actions"><Link className="btn" href="/legislation/watchlist">Legislative briefing</Link><Link className="btn" href="/messages">Campaign messages</Link><Link className="btn" href="/feedback">Beta feedback</Link></div></div>
-      {message && <div className="notice" role="alert">{message}</div>}
-      {demoBudget !== null && <div className="notice"><strong>Fictional demo account.</strong> Test budget: ${(demoBudget / 100).toFixed(2)}. {message ? 'Remaining balance unavailable.' : `Remaining: $${Math.max(0, demoBudget / 100 - total).toFixed(2)}.`} No real funds are used.</div>}
-
-      <div className="grid">
-        <div className="card">
-          <div className="metric">{'$'}{total.toFixed(2)}</div>
-          <p className="muted">Test pledges</p>
-        </div>
-        <div className="card">
-          <div className="metric">{pledges.length}</div>
-          <p className="muted">Pledges</p>
-        </div>
-        <div className="card">
-          <div className="metric">{pendingReviews === null ? '—' : pendingReviews}</div>
-          <p className="muted">Pending reviews</p>
-          {pendingReviews !== 0 ? (
-            <Link href="/ratification" className="btn primary">Review open ballots</Link>
-          ) : (
-            <p className="muted">Open ballots for campaigns you backed that still need your vote.</p>
-          )}
-        </div>
-      </div>
-
-      <section className="card" style={{ marginTop: 18 }}>
-        <h2>Your issue interests</h2>
-        {interestAreas.length ? (
-          <div className="issue-tags" aria-label="Your selected issue interests">
-            {interestAreas.map((area) => <span key={area}>{area}</span>)}
-          </div>
-        ) : (
-          <p className="muted">Choose issue areas to personalize your legislation feed and campaign recommendations.</p>
-        )}
-        <div className="actions">
-          <Link href="/onboarding" className="btn">{interestAreas.length ? 'Update interests' : 'Choose interests'}</Link>
-          <Link href="/legislation" className="btn">Explore legislation</Link>
-        </div>
-      </section>
-
-      <div className="card" style={{ marginTop: 18 }}>
-        <h2>Recent activity</h2>
-        {pledges.length === 0 ? (
-          <p className="muted">No pledges yet. <Link href="/campaigns">Explore campaigns.</Link></p>
-        ) : (
-          <><p className="mobile-table-hint">Swipe left to see more columns.</p>
-          <table tabIndex={0}>
-            <thead><tr><th>Campaign</th><th>Amount</th><th>Date</th></tr></thead>
-            <tbody>
-              {pledges.map((pledge) => (
-                <tr key={pledge.id}>
-                  <td>{pledge.campaigns ? (
-                    <Link href={'/campaigns/' + encodeURIComponent(pledge.campaigns.slug || pledge.campaign_id)}>
-                      {[pledge.campaigns.bill, pledge.campaigns.title].filter(Boolean).join(' · ') || 'View campaign'}
-                    </Link>
-                  ) : 'Campaign unavailable'}</td>
-                  <td>{'$'}{(pledge.amount_cents / 100).toFixed(2)}</td>
-                  <td>{new Date(pledge.created_at).toLocaleDateString()}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></>
-        )}
-      </div>
-    </>
-  );
+  stories=rankStories(stories,interests,view==='for-you');
+ }
+ const selected=validBillId(params.bill)?stories.findIndex(s=>s.id===params.bill):-1;
+ const sliced=pageSlice(stories,selected>=0?String(selected+1):params.batch,1);
+ if(view!=='following'&&sliced.items.length){
+  const result=await sb.from('legislative_watchlist').select('bill_id').eq('user_id',user.id).in('bill_id',sliced.items.map(s=>s.id));
+  watchError=!!result.error;watchedIds=new Set((result.data||[]).map(r=>r.bill_id));
+ }
+ const canPrev=!exact&&(sourcePage>1||sliced.page>1),canNext=!exact&&(sliced.page<sliced.total||(hasNext&&sourcePage<999));
+ const previous=href(view,sliced.page>1?sourcePage:Math.max(1,sourcePage-1),sliced.page>1?sliced.page-1:999,query,'','',measureType);
+ const next=href(view,sliced.page<sliced.total?sourcePage:sourcePage+1,sliced.page<sliced.total?sliced.page+1:1,query,'','',measureType);
+ const story=sliced.items[0];
+ const stanceResult=role==='citizen'&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
+ const billContent=story?<>
+    <div className="briefing-meta"><span className="bill-review-number">{story.code} <span>· Congress {story.id.split('/')[0]}</span></span><span className={'briefing-stage'+(story.origin==='official'&&committeeStage(story.action)?' committee':'')}>{story.changed?'Action changed':story.origin==='saved'?'Saved · not current':story.origin==='curated'?'Stored · not live':story.stage==='See official action'?'Official record':story.stage}</span>{story.date&&<time dateTime={story.date}>{formatDate(story.date)}</time>}</div>
+    <h2>{story.title}</h2>
+    {story.summary&&<p className="bill-review-summary">{story.summary}</p>}
+    {story.action&&<div className="bill-review-latest"><strong>{story.origin==='official'?'Latest update':story.origin==='saved'?'Last reviewed action':'Last recorded update'}</strong><p>{story.action}</p></div>}
+    {!!(story.matches?.length||story.areas.length)&&<div className="briefing-story-topics">{(story.matches?.length?story.matches:story.areas).slice(0,3).map(area=><span key={area}>{area}</span>)}</div>}
+ </>:null;
+ const panelHref=(extra:ReviewPanel)=>href(view,sourcePage,sliced.page,query,extra,story?.id||'',measureType);
+ return <div className="bill-review-workspace">
+  <div className="bill-review-header">
+   <div className="bill-review-header-top"><h1>Your legislative feed</h1><Link href="/onboarding" className="briefing-preferences" aria-label="Edit issue preferences"><Settings2 size={19} aria-hidden="true"/><span>My issues</span></Link></div>
+   <form className="briefing-search" action="/dashboard"><input type="hidden" name="view" value="latest"/><Search size={20} aria-hidden="true"/><input name="q" aria-label="Search legislation" placeholder="Search bills or bill numbers" defaultValue={query} maxLength={120}/><button type="submit">Search</button></form>
+   <nav aria-label="Feed sections" className="briefing-tabs">{tabs.map(t=><Link key={t.id} href={href(t.id)} aria-current={view===t.id?'page':undefined}>{t.label}</Link>)}</nav>
+   {view==='committee'&&<div className="bill-context-link"><Link href="/legislation/meetings">Committee calendar <ArrowUpRight size={13}/></Link></div>}
+   {query&&(view==='latest'||view==='for-you')&&<div className="briefing-query">Results for <strong>{query}</strong><Link href={href(view)}>Clear</Link></div>}
+   {view==='for-you'&&!interests.length&&<div className="bill-context-link"><Link href="/onboarding">Choose the issues you want to follow</Link></div>}
+   {measureType&&<div className="bill-context-link">Filtered by {TYPES[measureType as keyof typeof TYPES].replaceAll('-',' ')} <Link href={href(view)}>Clear filter</Link></div>}
+  </div>
+  {unavailable&&<p className="briefing-source-notice">{exact?'The official bill could not be verified right now.':view==='committee'?'Official committee records are unavailable right now.':view==='following'?'Some bill records could not be refreshed. Saved actions are not current status.':'Live updates are unavailable. Stored bill information is labeled below.'} <a href="https://www.congress.gov/" target="_blank" rel="noreferrer">Congress.gov <ArrowUpRight size={13}/></a></p>}
+  {(watchError||curatedResult.error||stanceResult.error||role==='unknown')&&<p role="status" className="briefing-source-notice">Some account or curated data could not be loaded. Refresh to retry.</p>}
+  {story?<section aria-label="Legislative story" className="bill-review-card" key={story.id}>
+   <nav className="bill-review-pagination" aria-label="Bill navigation">
+    {canPrev?<Link href={previous} prefetch={false} aria-label="Previous bill"><ChevronLeft size={21}/> <span>Previous bill</span></Link>:<span className="bill-nav-disabled"><ChevronLeft size={21}/> <span>Previous bill</span></span>}
+    <span className="bill-review-count" role="status">{sliced.page} of {stories.length}{sourcePage>1?' · Page '+sourcePage:''}</span>
+    {canNext?<Link href={next} prefetch={false} aria-label="Next bill"><span>Next bill</span> <ChevronRight size={21}/></Link>:<span className="bill-nav-disabled"><span>Next bill</span> <ChevronRight size={21}/></span>}
+   </nav>
+   <article className="bill-review-story">
+    {role==='citizen'?<FeedStoryActions key={story.id} story={story} userId={user.id} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} positionsAvailable={!stanceResult.error} nextHref={canNext&&panel!=='supporters'&&panel!=='opponents'?next:null} refreshOnSave={panel==='supporters'||panel==='opponents'}>{billContent}</FeedStoryActions>:billContent}
+    <div className="bill-review-actions">
+     {role==='lobbyist'&&<section className="bill-choice-group" aria-label="Lobbyist bill tracking"><div className="bill-choice-heading"><h3>Track this bill</h3><span>Private watchlist</span></div>{!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))?<WatchButton key={story.id} bill={story} userId={user.id} initial={watchedIds.has(story.id)} refreshOnChange compact/>:<p>Tracking is unavailable for this record.</p>}</section>}
+     {role==='admin'&&<section className="bill-choice-group"><div className="bill-choice-heading"><h3>Administration</h3></div><Link className="btn" href="/admin">Open admin workspace</Link></section>}
+     <BillReviewPanels story={story} userId={user.id} role={role} panel={panel} congress={congress} closeHref={panelHref('')} learnHref={panelHref('learn')} newsHref={panelHref('news')} supportersHref={panelHref('supporters')} opponentsHref={panelHref('opponents')} position={stanceResult.data?.stance==='SUPPORT'||stanceResult.data?.stance==='OPPOSE'?stanceResult.data.stance:null} saved={watchedIds.has(story.id)} watchAvailable={!watchError&&(watchedIds.has(story.id)||!!(story.date&&story.action))}/>
+    </div>
+   </article>
+   {canNext&&panel&&<div className="bill-review-next"><Link href={next} prefetch={false}>Next bill <ArrowRight size={19}/></Link></div>}
+  </section>:<section className="bill-review-card briefing-empty"><h2>{watchError&&view==='following'?'Watchlist unavailable':view==='following'?'No followed bills on this page':unavailable?'No verified bills available':'No matching bills'}</h2><p>{view==='following'?'Follow a bill to see future updates.':view==='committee'?'Browse another source page or check the official committee records.':query?'Try a different bill number or keyword.':'Try a different feed section.'}</p>{view==='following'&&<Link className="btn primary" href={href('for-you')}>Find bills</Link>}{(canPrev||canNext)&&<nav className="briefing-pagination" aria-label="Feed pagination">{canPrev?<Link href={previous}>Previous page</Link>:<span/>}<span>Source page {sourcePage}</span>{canNext?<Link href={next}>Next page</Link>:<span/>}</nav>}</section>}
+  <div className="bill-review-source" role="status">{coverage}{view==='for-you'&&interests.length?' · Sorted by the issues you chose.':''}</div>
+ </div>;
 }

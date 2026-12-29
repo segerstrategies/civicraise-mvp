@@ -303,8 +303,7 @@ export default function Admin() {
         <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
         <h1>Operations console</h1></div>
         <div className="notice">
-          This account is not an admin. Use the database editor to assign
-          the admin role for testing.
+          This page requires administrator access.
         </div>
       </>
     );
@@ -315,11 +314,11 @@ export default function Admin() {
       <div className="interior-intro"><div className="eyebrow">ADMIN · MVP</div>
       <h1>Operations console</h1></div>
 
-      <div className="actions"><Link href="/admin/demo-personas" className="btn">View demo personas</Link><Link href="/admin/insights" className="btn primary">Beta insights & feedback</Link><Link href="/admin/invitations" className="btn">Beta invitations</Link></div>
+      <div className="admin-quicklinks"><Link href="/admin/insights" className="btn primary">Beta insights & feedback</Link><Link href="/admin/demo-personas" className="btn">Demo testers</Link><Link href="/admin/invitations" className="btn">Beta invitations</Link><Link href="/admin/disputes" className="btn">Dispute queue</Link><Link href="/admin/discussions" className="btn">Bill boards &amp; sponsors</Link></div><nav className="admin-section-nav" aria-label="Administration sections"><a href="#proposals">Proposals</a><a href="#campaign">Campaign setup</a><a href="#bids">Bids</a><a href="#lobbyists">Lobbyists</a><a href="#delivery">Delivery & review</a><a href="#ledger">Ledger</a><a href="#audit">Audit</a></nav>
 
       {msg && <div className="notice">{msg}</div>}
 
-      <section className="card" style={{ marginBottom: 18 }}>
+      <section id="proposals" className="card admin-section-target" style={{ marginBottom: 18 }}>
         <h2>Campaign proposals</h2>
         <p className="muted">Approve creates a DRAFT campaign for admin setup; it does not publish the campaign or open pledges.</p>
         {campaignProposals.length === 0 ? <p className="muted">No proposals awaiting review.</p> : (
@@ -333,7 +332,8 @@ export default function Admin() {
                 <p className="muted">Issue areas: {(proposal.issue_areas || []).join(', ') || 'Not specified'}</p>
                 {proposal.source_url && <p><a href={proposal.source_url} target="_blank" rel="noreferrer">Open public source</a></p>}
                 <div className="actions">
-                  <button className="btn primary" disabled={Boolean(reviewingProposalId)} onClick={() => void reviewCampaignProposal(proposal.id, 'APPROVED')}>{reviewingProposalId === proposal.id ? 'Reviewing…' : 'Approve and create draft'}</button>
+                  {Number(proposal.proposed_goal_cents)<500000&&<p className="muted">Below the new $5,000 minimum. Decline and ask the submitter to resubmit with an updated goal.</p>}
+                  <button className="btn primary" disabled={Boolean(reviewingProposalId)||Number(proposal.proposed_goal_cents)<500000} onClick={() => void reviewCampaignProposal(proposal.id, 'APPROVED')}>{reviewingProposalId === proposal.id ? 'Reviewing…' : 'Approve and create draft'}</button>
                   <button className="btn" disabled={Boolean(reviewingProposalId)} onClick={() => void reviewCampaignProposal(proposal.id, 'DECLINED')}>Decline</button>
                 </div>
               </article>
@@ -342,7 +342,7 @@ export default function Admin() {
         )}
       </section>
 
-      <div className="card" style={{ marginBottom: 18 }}>
+      <div id="campaign" className="card admin-section-target" style={{ marginBottom: 18 }}>
         <label htmlFor="campaign-select">
           <strong>Active campaign</strong>
         </label>
@@ -366,7 +366,7 @@ export default function Admin() {
         </p>
       </div>
 
-      <div className="grid">
+      <div className="grid admin-stage-grid">
         <div className="card">
           <div className="eyebrow">CAMPAIGN</div>
           <h2>{campaign?.title || 'No campaign selected'}</h2>
@@ -374,15 +374,9 @@ export default function Admin() {
           <div className="actions">
             {campaign?.status === 'DRAFT' && <button className="btn primary" onClick={() => advance('UNDER_REVIEW')} disabled={!rfp || milestones.length === 0 || milestones.reduce((sum, item) => sum + Number(item.amount_cents || 0), 0) !== Number(campaign.goal_cents || 0)}>Send for review</button>}
             {campaign?.status === 'UNDER_REVIEW' && <button className="btn primary" onClick={() => advance('PUBLISHED')}>Publish campaign</button>}
-            <button className="btn" onClick={() => advance('FUNDED')} disabled={campaign?.status !== 'FUNDING'}>
-              Mark funded
-            </button>
-            <button className="btn" onClick={() => advance('RFP_OPEN')} disabled={campaign?.status !== 'FUNDED'}>
-              Open RFP
-            </button>
-            <button className="btn" onClick={() => advance('BID_REVIEW')} disabled={campaign?.status !== 'RFP_OPEN'}>
-              Start bid review
-            </button>
+            {campaign?.status === 'FUNDING' && <button className="btn primary" onClick={() => advance('FUNDED')}>Mark funded</button>}
+            {campaign?.status === 'FUNDED' && <button className="btn primary" onClick={() => advance('RFP_OPEN')}>Open RFP</button>}
+            {campaign?.status === 'RFP_OPEN' && <button className="btn primary" onClick={() => advance('BID_REVIEW')}>Start bid review</button>}
           </div>
           <p className="muted">
             {campaign?.status === 'DRAFT'
@@ -454,7 +448,7 @@ export default function Admin() {
         )}
       </div>
 
-      <div className="card" style={{ marginTop: 18 }}>
+      <div id="bids" className="card admin-section-target" style={{ marginTop: 18 }}>
         <h2>Bid review</h2>
         {bids.length === 0 ? (
           <p className="muted">No bids for this campaign.</p>
@@ -481,7 +475,7 @@ export default function Admin() {
         )}
       </div>
 
-      <div className="card" style={{ marginTop: 18 }}>
+      <div id="lobbyists" className="card admin-section-target" style={{ marginTop: 18 }}>
         <h2>Advocate verification</h2>
         {advocates.length === 0 ? (
           <p className="muted">No advocate profiles yet.</p>
@@ -513,7 +507,7 @@ export default function Admin() {
         )}
       </div>
 
-      <div className="card" style={{ marginTop: 18 }}>
+      <div id="delivery" className="card admin-section-target" style={{ marginTop: 18 }}>
         <h2>Contracts</h2>
         {contracts.length === 0 ? (
           <p className="muted">No contract yet. Select a bid to create one.</p>
@@ -562,7 +556,7 @@ export default function Admin() {
         )}
       </div>
 
-      <section className="card" style={{ marginTop: 18 }}>
+      <section id="ledger" className="card admin-section-target" style={{ marginTop: 18 }}>
         <h2>Test-money ledger</h2>
         <p className="muted">Latest 100 entries across campaigns. All transactions are simulated; no real funds are collected or disbursed.</p>
         {ledgerError ? <p role="alert">{ledgerError}</p> : ledgerEntries.length === 0 ? (
@@ -586,7 +580,7 @@ export default function Admin() {
         )}
       </section>
 
-      <div className="card" style={{ marginTop: 18 }}>
+      <div id="audit" className="card admin-section-target" style={{ marginTop: 18 }}>
         <h2>Audit log</h2>
         {auditEvents.length === 0 ? (
           <p className="muted">No audit events recorded.</p>

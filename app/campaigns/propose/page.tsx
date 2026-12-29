@@ -77,8 +77,8 @@ export default function ProposeCampaignPage() {
     if (!userId || saving || selectedAreas.length === 0) return;
 
     const goalAmount = Number(goal);
-    if (!Number.isFinite(goalAmount) || goalAmount < 100 || goalAmount > 1000000) {
-      setMessage('Enter a proposed fundraising target between $100 and $1,000,000.');
+    if (!Number.isFinite(goalAmount) || goalAmount < 5000 || goalAmount > 1000000) {
+      setMessage('Enter a proposed fundraising target between $5,000 and $1,000,000.');
       return;
     }
 
@@ -102,7 +102,7 @@ export default function ProposeCampaignPage() {
       }).select('id,bill,title,status,campaign_id,created_at').single();
 
       if (error) {
-        setMessage('Could not submit the proposal. Please try again.');
+        setMessage(error.code === '23514' ? 'The campaign must have a fundraising goal of at least $5,000 and meet the proposal requirements.' : 'Could not submit the proposal. Please try again.');
         return;
       }
 
@@ -138,7 +138,7 @@ export default function ProposeCampaignPage() {
         <label>Campaign title<input required minLength={5} maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="A clear, public-facing title" /></label>
         <label>Bill number <span className="form-help">Optional</span><input maxLength={40} value={bill} onChange={(event) => setBill(event.target.value)} placeholder="e.g. H.R. 1234" /></label>
         <label>Public objective<textarea required minLength={20} maxLength={5000} rows={5} value={objective} onChange={(event) => setObjective(event.target.value)} placeholder="What policy outcome should this campaign support, and why?" /></label>
-        <label>Proposed fundraising target<input required type="number" min="100" max="1000000" step="1" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="e.g. 20000" /><span className="form-help">Suggested target only; an admin reviews it before the campaign can be published. CivicRaise MVP pledges are test-only.</span></label>
+        <label>Proposed fundraising target<input required type="number" min="5000" max="1000000" step="1" value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="5000 minimum" /><span className="form-help">Minimum fundraising goal: $5,000. An admin reviews it before the campaign can be published. CivicRaise MVP pledges are test-only.</span></label>
         <label>Official bill or source link <span className="form-help">Optional; use a public source such as Congress.gov</span><input type="url" maxLength={2000} value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="https://www.congress.gov/" /></label>
         <fieldset className="onboarding-section">
           <legend>Issue areas <span className="form-help">Choose at least one</span></legend>

@@ -1,0 +1,356 @@
+/* Product workspace: compact navigation and content-first screens.
+   Deliberately scoped to signed-in app chrome; auth and marketing retain their design. */
+:root {
+  --workspace-accent:#285f50;
+  --workspace-ink:#1b302b;
+  --workspace-line:#dce7e0;
+  --workspace-surface:#ffffff;
+}
+header.workspace-header {
+  position:sticky; top:0; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:none; align-items:center; gap:24px; min-height:65px;
+  padding:0 max(24px,calc((100vw - 1220px)/2)); border-bottom:1px solid var(--workspace-line);
+  background:rgba(255,255,255,.98); box-shadow:none; z-index:15;
+}
+.workspace-header .brand {
+  grid-area:auto; font-size:18px; font-weight:850; letter-spacing:-.055em; padding:10px 0;
+  color:#213e35; white-space:nowrap;
+}
+.workspace-header .brand span {color:#4d826b}
+.workspace-test-mode {
+  color:#4e625b; font-size:11px; font-weight:650; white-space:nowrap;
+  border:1px solid #d9e5dc; background:#f3f7f4; padding:6px 10px; border-radius:6px;
+}
+.workspace-navigation {position:relative; min-width:0; display:flex; justify-content:center}
+.workspace-primary {display:flex; gap:4px; align-items:center; color:#5d6f66}
+.workspace-nav-link {
+  display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px;
+  color:#50645a; background:none; border:1px solid transparent; border-radius:8px;
+  padding:10px 13px; font:600 13px/1.2 Inter,system-ui,sans-serif;
+  cursor:pointer; text-decoration:none; white-space:nowrap;
+}
+.workspace-nav-link svg {flex-shrink:0}
+.workspace-nav-link:hover {background:#f1f5f2;color:#264c3e}
+.workspace-nav-link.selected {background:#e7f0e9;color:#235744;font-weight:750}
+.workspace-more {
+  position:absolute; top:calc(100% + 12px); right:0; width:min(295px,calc(100vw - 36px));
+  background:#fff; border:1px solid var(--workspace-line); border-radius:13px;
+  box-shadow:0 14px 40px rgba(28,56,42,.16); padding:9px; z-index:16;
+  max-height:calc(100dvh - 90px); overflow:auto;
+}
+.workspace-more[hidden]{display:none!important}
+.workspace-menu-section {padding:6px 5px}
+.workspace-menu-section+.workspace-menu-section {border-top:1px solid var(--workspace-line)}
+.workspace-menu-heading {color:#74847a;font-size:11px;font-weight:700;padding:8px 10px 5px}
+.workspace-menu-section>a,.workspace-account .link-button,.workspace-account .btn {
+  display:flex; align-items:center; min-height:40px; text-decoration:none; font-size:14px;
+  padding:9px 10px; color:#243d32; border:0; background:transparent; border-radius:7px;
+  text-align:left; font-weight:600; width:100%;
+}
+.workspace-menu-section>a:hover,.workspace-account .link-button:hover {background:#edf4ef}
+.workspace-account .session {display:block; max-width:100%; padding:4px 10px;overflow-wrap:anywhere;white-space:normal;color:#738178}
+.workspace-account .session[role=alert] {color:#9a3c27}
+/* Reduce decorative hero panels and duplicated button bars inside the app. */
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) {max-width:1160px;padding:28px 28px 64px}
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) .interior-intro {
+  padding:2px 0 16px; background:transparent; border:0; border-bottom:1px solid var(--workspace-line);
+  border-radius:0; margin:0 0 20px; overflow:visible;
+}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro:after {display:none}
+body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) h1 {
+  font-family:Inter,system-ui,-apple-system,sans-serif;letter-spacing:-.04em;
+  font-weight:760; color:var(--workspace-ink);font-size:clamp(27px,3.1vw,39px);line-height:1.15;
+  margin:6px 0 10px;overflow-wrap:anywhere;
+}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro>p {color:#586b60;line-height:1.5;max-width:800px}
+body:has(.workspace-header) main:not(:has(.landing)) .interior-intro .actions {margin-top:14px;gap:10px}
+body:has(.workspace-header) main:not(:has(.landing)) .card {
+  box-shadow:none; border:1px solid var(--workspace-line); border-radius:10px;padding:18px;
+}
+body:has(.workspace-header) main:not(:has(.landing)) .card h2 {font-size:19px;line-height:1.35;letter-spacing:-.02em;margin-bottom:10px}
+body:has(.workspace-header) main:not(:has(.landing)) .card h3 {font-size:16px}
+body:has(.workspace-header) main:not(:has(.landing)) .actions {margin-top:16px;align-items:center}
+body:has(.workspace-header) main:not(:has(.landing)) .btn {font-size:13px;min-height:42px;display:inline-flex;align-items:center;justify-content:center;padding:10px 15px}
+.workspace-text-link {color:var(--workspace-accent);font-size:13px;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+.workspace-text-link:hover {text-decoration:underline}
+.overview-shortcuts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.overview-feature {display:flex;flex-direction:column;gap:7px;min-height:142px;
+  padding:18px;background:#fff;border:1px solid var(--workspace-line);border-radius:11px;text-decoration:none;color:var(--workspace-ink)}
+.overview-feature:first-child {background:#e7f0e9;border-color:#ccdfd0}
+.overview-feature:hover {border-color:#79a38b}
+.overview-feature>span {font-size:12px;font-weight:650;color:#587263}
+.overview-feature strong {font-size:20px;letter-spacing:-.45px}
+.overview-feature small {font-size:13px;color:#65776a;line-height:1.5}
+.overview-metrics {gap:12px}
+.overview-metrics .card {padding:14px 18px!important;min-height:90px}
+.overview-metrics .metric {font-size:27px}
+.overview-metrics .card p {margin:3px 0 0;font-size:13px}
+.overview-metrics .card .btn {margin-top:8px}
+.overview-activity table {font-size:14px}
+.legislation-workspace {min-width:0}
+.legislation-tabs {display:flex;gap:4px;align-items:center;border-bottom:1px solid var(--workspace-line);padding:0 0 8px;margin-bottom:18px;flex-wrap:wrap}
+.legislation-tabs>a,.legislation-more summary {
+  display:flex; align-items:center; gap:7px; color:#465e52;text-decoration:none;
+  font-size:13px;font-weight:650; padding:9px 12px; min-height:40px; border-radius:7px;white-space:nowrap;
+}
+.legislation-tabs>a[aria-current=page] {color:#245943;background:#e4efe7}
+.legislation-tabs>a:hover,.legislation-more summary:hover {background:#eef4ef}
+.legislation-more {position:relative}
+.legislation-more summary {cursor:pointer;list-style:none}
+.legislation-more summary::-webkit-details-marker {display:none}
+.legislation-more>div {position:absolute;top:calc(100% + 4px);left:0;z-index:4;display:grid;width:max-content;max-width:calc(100vw - 32px);background:#fff;border:1px solid var(--workspace-line);border-radius:9px;padding:6px;box-shadow:0 8px 20px rgba(28,56,42,.12)}
+.legislation-more>div a {display:flex;align-items:center;gap:8px;color:#284b3b;text-decoration:none;font-size:13px;font-weight:650;padding:10px;min-height:42px;border-radius:6px}
+.legislation-more>div a:hover {background:#eef4ef}
+.legislation-workspace .legislation-filter-bar {display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.legislation-filter-bar label {flex:1 1 220px;min-width:0}
+.legislation-filter-bar label:has(input[name=q]) {flex:2 1 260px}
+.legislation-filter-bar label input,.legislation-filter-bar label select {width:100%;min-height:42px}
+.legislation-filter-bar button {flex:0 0 auto}
+.bill-list {display:flex;flex-direction:column;gap:0;border:1px solid var(--workspace-line);border-radius:10px;overflow:hidden;background:#fff}
+.legislation-workspace .bill-list .bill-row {border:none!important;border-radius:0!important;padding:18px 20px!important;box-shadow:none!important;min-width:0}
+.legislation-workspace .bill-list .bill-row+.bill-row {border-top:1px solid var(--workspace-line)!important}
+.bill-row .eyebrow {font-size:11px;letter-spacing:.06em!important;color:#668071!important}
+.bill-row h2 {margin:5px 0 7px!important;font-size:19px!important;font-weight:730}
+.bill-row h2 a {color:#173b2e;text-decoration:none}
+.bill-row h2 a:hover {text-decoration:underline}
+.bill-row p {font-size:14px;line-height:1.5;margin:5px 0}
+.bill-row .bill-latest {color:#52665a}
+.bill-row .bill-stage {font-size:11px;display:inline-block;background:#edf4ee;color:#496a55;padding:4px 8px;border-radius:5px}
+.bill-row .actions {gap:12px;margin-top:7px!important}
+.bill-row .actions .btn {min-height:39px!important}
+.legislation-workspace>article.card,.legislation-workspace>section.card {margin-bottom:12px}
+@media(max-width:900px){
+  header.workspace-header {display:grid;grid-template-columns:1fr auto;grid-template-areas:none;gap:6px;min-height:56px;padding:0 16px}
+  .workspace-navigation {position:fixed;bottom:0;left:0;right:0;background:#fff;box-shadow:0 -3px 16px rgba(20,45,34,.07);border-top:1px solid var(--workspace-line);padding:0 5px env(safe-area-inset-bottom);display:block;z-index:18}
+  .workspace-primary {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px}
+  .workspace-nav-link {display:flex;flex-direction:column;gap:5px;min-height:62px;padding:7px 2px 5px;white-space:normal;text-align:center;font-size:clamp(9px,2.4vw,11px);line-height:1.1;border:none;border-radius:7px}
+  .workspace-nav-link.selected {box-shadow:inset 0 3px 0 #3e7a60;background:#eaf2ec}
+  .workspace-nav-link svg {width:20px;height:20px}
+  .workspace-nav-link span {overflow-wrap:anywhere}
+  .workspace-more {position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));top:auto;left:auto;right:10px;width:min(330px,calc(100vw - 20px));max-height:calc(100dvh - 135px)}
+  .workspace-test-mode {font-size:10px;padding:5px 7px}
+  body:has(.workspace-header) main:not(:has(.landing)):not(:has(.home-page)) {padding:18px 14px calc(100px + env(safe-area-inset-bottom))}
+  body:has(.workspace-header) main:has(.landing) {padding-bottom:100px}
+  body:has(.workspace-header) .civic-guide {margin-bottom:calc(90px + env(safe-area-inset-bottom));}
+  .overview-shortcuts {gap:10px;grid-template-columns:1fr}
+  .overview-feature {min-height:0;padding:14px;gap:3px}
+  .overview-feature strong {font-size:18px}
+  .overview-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .overview-metrics .card:last-child {grid-column:1/-1}
+  .overview-metrics .card .btn {min-height:44px}
+  .legislation-tabs {gap:3px;padding-bottom:6px;margin-bottom:12px}
+  .legislation-tabs>a,.legislation-more summary {padding:8px 9px;font-size:12px;min-height:42px}
+  .legislation-more>div {left:auto;right:0}
+  .legislation-workspace .legislation-filter-bar {gap:10px;padding:12px!important}
+  .legislation-filter-bar label,.legislation-filter-bar label:has(input[name=q]) {flex:1 1 100%}
+  .legislation-filter-bar button {flex:1 1 100%;min-height:44px!important}
+  .legislation-workspace .bill-list .bill-row {padding:14px!important}
+  .bill-row .actions {gap:8px}
+  .bill-row .actions .btn {min-height:44px!important}
+  .workspace-text-link {min-height:44px}
+}
+@media(max-width:360px){.workspace-nav-link {font-size:9px}.legislation-tabs>a,.legislation-more summary{padding:8px 7px}}
+
+@media(max-width:900px){.legislation-more[open]{flex:1 1 100%}.legislation-more>div{position:static;width:100%;box-shadow:none;margin-top:4px}}
+.admin-section-nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0;margin-bottom:14px;border-bottom:1px solid var(--workspace-line)}.admin-section-nav a{display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border-radius:7px;background:#eaf1ec;color:#285443;text-decoration:none;font-size:13px;font-weight:650}.admin-section-nav a:hover{background:#dceade}.admin-section-target{scroll-margin-top:88px}.admin-quicklinks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.admin-quicklinks .btn{flex:0 0 auto}.admin-stage-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}@media(max-width:900px){.admin-stage-grid{grid-template-columns:1fr}.admin-section-target{scroll-margin-top:72px}.admin-section-nav a{min-height:44px}}
+
+/* Feed-first workspace: readable, compact and action-oriented. */
+.briefing-workspace{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:30px;align-items:start;max-width:1080px;margin:0 auto;color:var(--workspace-ink)}
+.briefing-main{min-width:0}
+.briefing-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 20px}
+.briefing-heading h1{margin:0 0 6px!important;font-size:clamp(28px,3vw,36px)!important}
+.briefing-heading p{margin:0;font-size:14px;color:#60726a}
+.briefing-preferences{display:inline-flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid #cedbd1;border-radius:8px;color:#315c49;font-size:13px;font-weight:650;text-decoration:none;min-height:42px;flex-shrink:0;background:#fff}
+.briefing-search{display:flex;align-items:center;gap:10px;padding:5px 5px 5px 13px;background:white;border:1px solid #cbd9cf;border-radius:9px;color:#688075;margin:0 0 16px;min-width:0}
+.briefing-search:focus-within{outline:2px solid #79a489;outline-offset:2px}
+.briefing-search input:not([type=hidden]){width:100%;min-width:0;flex:1;border:0!important;outline:0!important;box-shadow:none!important;background:transparent;padding:10px 0;font-size:15px;color:#263b33}
+.briefing-search button{background:#285a43;border:0;border-radius:6px;color:#fff;padding:10px 15px;min-height:41px;font:650 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.briefing-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #d4e1d7;margin-bottom:12px}
+.briefing-tabs a{color:#617266;text-align:center;text-decoration:none;padding:13px 4px 12px;border-bottom:3px solid transparent;min-height:47px;font-size:14px;font-weight:650;white-space:nowrap}
+.briefing-tabs a[aria-current=page]{color:#245b42;border-bottom-color:#337451;font-weight:760}
+.briefing-tabs a:hover{background:#e9f2eb}
+.briefing-topics{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:#5b7160}
+.briefing-topic-list,.briefing-story-topics{display:flex;flex-wrap:wrap;gap:5px}
+.briefing-topic-list span,.briefing-story-topics span{font-size:11px;font-weight:650;background:#e8f1e9;color:#416149;border-radius:5px;padding:4px 8px;line-height:1.4}
+.briefing-query{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;margin:9px 0;color:#40574b}
+.briefing-query a{margin-left:auto;font-weight:650}
+.briefing-coverage{color:#687d70;font-size:12px;line-height:1.5;margin:12px 0 9px}
+.briefing-source-notice{color:#725d37;background:#fbf6e9;border:1px solid #e6d9b9;border-radius:8px;font-size:13px;line-height:1.5;padding:10px 12px;margin:0 0 12px}
+.briefing-source-notice a{display:inline-flex;align-items:center;gap:3px;color:inherit;font-weight:650}
+.briefing-stream{background:#fff;border:1px solid #d4e1d7;border-radius:11px;overflow:hidden}
+.briefing-story{padding:21px 22px 17px;min-width:0}
+.briefing-story+.briefing-story{border-top:1px solid #dce7df}
+.briefing-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;font-size:12px;line-height:1.35;color:#738478}
+.briefing-code{color:#335941;font-weight:780;letter-spacing:.005em}
+.briefing-stage{border-radius:4px;padding:3px 7px;background:#eff3ef;color:#536c5c;font-weight:650;font-size:11px}
+.briefing-stage.committee{background:#f5eedb;color:#795d2c}
+.briefing-story h2{margin:9px 0!important;letter-spacing:-.025em;font-size:clamp(18px,2.05vw,22px)!important;line-height:1.34;font-weight:750;overflow-wrap:anywhere}
+.briefing-story h2 a{color:#203d30;text-decoration:none}
+.briefing-story h2 a:hover{text-decoration:underline}
+.briefing-summary{margin:8px 0 10px;font-size:14px;line-height:1.55;color:#4f6658}
+.briefing-action{display:flex;flex-direction:column;gap:3px;margin:11px 0;color:#4d6256;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.briefing-action>span{color:#728477;font-size:11px;font-weight:700}
+.briefing-story-topics{margin:10px 0}
+.feed-story-actions{display:flex;flex-direction:column;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid #eef2ef}
+.feed-positions,.feed-story-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.feed-positions button,.feed-watch,.feed-story-links>a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid transparent;border-radius:6px;padding:8px 9px;color:#526a5b;background:none;font:650 13px/1.2 Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.feed-positions button{border:1px solid #dce6df}
+.feed-positions button:hover,.feed-watch:hover,.feed-story-links>a:hover{background:#e9f2eb}
+.feed-positions button.feed-action-selected,.feed-watch[aria-pressed=true]{color:#245c40;background:#e7f2e9;border:1px solid #c5dec9}
+.feed-story-links .feed-start-campaign{background:#285a43;color:white;padding:8px 12px}
+.feed-story-links .feed-start-campaign:hover{background:#1d4632}
+.feed-story-links .feed-official{font-size:12px;color:#63776a;padding:8px 3px}
+.feed-watch-status{font-size:11px;color:#55725f}
+.feed-action-status{display:flex;align-items:center;gap:4px;font-size:12px;color:#486e54;margin:0}
+.briefing-empty{padding:30px 22px;color:#5d7163;text-align:center}
+.briefing-empty h2{font-size:20px;color:#2b4938}
+.briefing-empty p{font-size:14px;line-height:1.5}
+.briefing-pagination{display:grid;grid-template-columns:1fr auto 1fr;gap:7px;align-items:center;margin:14px 0;font-size:12px;color:#6b7c70}
+.briefing-pagination a{display:flex;align-items:center;gap:3px;min-height:44px;font-weight:650;color:#275740;text-decoration:none}
+.briefing-pagination a:last-child{justify-self:end}
+.briefing-sidebar{position:sticky;top:85px;display:flex;flex-direction:column;gap:15px;min-width:0}
+.briefing-side-section{background:#fff;border:1px solid #d7e2d9;border-radius:10px;padding:16px}
+.briefing-side-section h2{font:750 14px/1.3 Inter,system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 10px;color:#2a4538}
+.briefing-side-section>a{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#486554;text-decoration:none;font-size:13px;font-weight:650;padding:8px 0;min-height:40px;line-height:1.3}
+.briefing-side-section>a:hover{color:#174e31;text-decoration:underline}
+.briefing-side-section>a+a{border-top:1px solid #eef2ee}
+.briefing-side-feature{background:#e8f1e9;border-radius:7px;padding:11px!important;color:#285244!important}
+.briefing-side-feature>div{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.briefing-side-feature>div>span{font-size:11px;color:#58705e;font-weight:500}
+.briefing-privacy{font-size:12px;color:#6a7f70;line-height:1.6;margin:0 4px}
+@media(min-width:1060px){.feed-story-actions{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}.feed-action-status{flex-basis:100%}}
+@media(max-width:900px){
+ .briefing-workspace{grid-template-columns:minmax(0,1fr);gap:20px;max-width:720px}
+ .briefing-heading{margin-bottom:15px;gap:6px}.briefing-heading h1{font-size:27px!important}
+ .briefing-preferences{padding:9px;min-height:44px}.briefing-preferences span{display:none}
+ .briefing-search{margin-bottom:8px}.briefing-search input:not([type=hidden]){font-size:16px}.briefing-search button{padding:10px 12px;min-height:44px}
+ .briefing-tabs a{font-size:13px;min-height:46px}
+ .briefing-story{padding:16px 13px 13px}.briefing-story h2{font-size:19px!important}
+ .feed-positions button,.feed-watch,.feed-story-links>a{min-height:44px}.feed-story-links{gap:5px 6px}
+ .feed-story-links .feed-start-campaign{padding:9px 10px}
+ .briefing-sidebar{position:static;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .briefing-side-section{padding:14px}.briefing-side-section>a{min-height:44px}
+ .briefing-pagination{grid-template-columns:1fr auto 1fr;font-size:11px}
+}
+@media(max-width:360px){.briefing-search input:not([type=hidden]){font-size:14px}.briefing-tabs a{font-size:12px}.feed-story-links>a,.feed-watch{font-size:12px;padding:8px 6px}}
+
+/* Focused bill review: the record takes the screen, not a multi-card feed. */
+.bill-review-workspace{max-width:900px;margin:0 auto;min-width:0;color:var(--workspace-ink)}
+.bill-review-header-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.bill-review-header-top h1{font-size:clamp(23px,3vw,31px)!important;margin:0!important;line-height:1.15}
+.bill-review-header .briefing-search{margin-bottom:6px}
+.bill-review-header .briefing-tabs{margin-bottom:16px}
+.bill-context-link{display:flex;align-items:center;gap:12px;justify-content:flex-end;font-size:13px;color:#586f62;margin:-5px 0 12px}
+.bill-context-link a{display:inline-flex;align-items:center;gap:4px;font-weight:650;color:#315d49;text-decoration:none;min-height:34px}
+.bill-review-card{border:1px solid #d8e4da;border-radius:15px;background:#fff;box-shadow:0 5px 18px rgba(31,63,44,.045);overflow:hidden;min-width:0}
+.bill-review-pagination{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:7px;padding:7px 20px;border-bottom:1px solid #e2ebe3;background:#f8faf8}
+.bill-review-pagination>a,.bill-review-pagination>.bill-nav-disabled{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:13px;font-weight:720;color:#2f6047;text-decoration:none}
+.bill-review-pagination>a:hover{text-decoration:underline}
+.bill-review-pagination>:last-child{justify-self:end}
+.bill-review-pagination .bill-nav-disabled{color:#a4afa7}
+.bill-review-count{font-size:12px;font-weight:650;color:#617669;font-variant-numeric:tabular-nums}
+.bill-review-story{padding:30px clamp(20px,4vw,45px) 22px;min-height:360px;min-width:0}
+.bill-review-story .briefing-meta{gap:7px 10px}
+.bill-review-number{font-size:14px;color:#335d46;font-weight:800}
+.bill-review-number>span{font-size:12px;color:#77897b;font-weight:550}
+.bill-review-story>h2{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:clamp(25px,3.3vw,38px)!important;letter-spacing:-.045em;line-height:1.2;max-width:800px;margin:12px 0 14px!important;color:#203c30;overflow-wrap:anywhere}
+.bill-review-summary{font-size:clamp(15px,1.7vw,18px);color:#465e50;line-height:1.6;white-space:pre-line;margin:0 0 18px;overflow-wrap:anywhere}
+.bill-review-latest{padding:12px 14px;margin:14px 0;background:#f1f5f1;border-radius:7px;border-left:3px solid #78a087;overflow-wrap:anywhere}
+.bill-review-latest>strong{font-size:12px;color:#5c7764}
+.bill-review-latest>p{font-size:14px;line-height:1.5;color:#3e5949;margin:4px 0 0}
+.bill-review-actions{display:grid;gap:16px;margin-top:22px}
+.bill-choice-group{border:1px solid #dce6df;border-radius:11px;padding:15px;background:#fff}
+.bill-choice-heading{display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:12px}
+.bill-choice-heading h3{margin:0;font-size:16px;font-weight:750;color:#244737;letter-spacing:-.01em}
+.bill-choice-heading span{font-size:12px;color:#6e8474;font-weight:550}
+.bill-position-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bill-position-buttons button{padding:15px 8px;min-height:72px;border:1px solid #d6e0d7;border-radius:9px;background:#f9fbf9;color:#526a5a;font:650 15px/1.3 Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.bill-position-buttons button:hover{border-color:#8cac96}
+.bill-position-buttons button:disabled{opacity:.65;cursor:not-allowed}
+.bill-position-buttons .bill-choice-support[aria-pressed=true]{color:#256344;background:#e4f2e8;border-color:#68a67d;box-shadow:inset 0 0 0 1px #68a67d}
+.bill-position-buttons .bill-choice-oppose[aria-pressed=true]{color:#982d31;background:#fcebea;border-color:#c9797b;box-shadow:inset 0 0 0 1px #c9797b}
+.bill-position-buttons .bill-choice-neutral[aria-pressed=true]{color:#46574d;background:#edf1ee;border-color:#91a49a;box-shadow:inset 0 0 0 1px #91a49a}
+.bill-choice-feedback{display:flex;align-items:center;gap:5px;font-size:12px;color:#416e51;margin:9px 0 0}
+.bill-review-panels{display:grid;gap:12px;min-width:0}
+.bill-panel-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bill-panel-link{display:flex;align-items:center;gap:11px;padding:16px 14px;min-height:74px;border-radius:10px;border:1px solid #d6e4dc;background:#f6f9f6;text-decoration:none;color:#315d49;min-width:0}
+.bill-panel-link>svg{flex-shrink:0}
+.bill-panel-link>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bill-panel-link strong{font-size:15px;line-height:1.3;color:#244c37}
+.bill-panel-link small{font-size:11px;line-height:1.35;color:#677e6e}
+.bill-panel-link:hover,.bill-panel-link.active{background:#e7f1e8;border-color:#7aa389}
+.bill-extra-panel{border:1px solid #d6e4dc;padding:18px;border-radius:10px;background:#fcfdfc;min-width:0;overflow-wrap:anywhere}
+.bill-panel-title{display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid #e1ebe3;padding-bottom:10px;margin-bottom:14px}
+.bill-panel-title h3{font-size:18px;line-height:1.2;letter-spacing:-.02em;margin:0;color:#264c37}
+.bill-panel-title a{font-size:13px;min-height:38px;display:flex;align-items:center;font-weight:650;color:#426a51}
+.bill-extra-panel p,.bill-extra-panel li{font-size:14px;line-height:1.6;color:#435d4d}
+.bill-extra-panel h4{font-size:14px;color:#2b523f;margin:16px 0 5px}
+.bill-long-summary{white-space:pre-line}
+.bill-summary-version,.bill-news-note{font-size:12px!important;color:#607969!important}
+.bill-detail-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.bill-detail-facts>div{background:#eef4ee;border:1px solid #dce6dd;border-radius:6px;padding:10px}
+.bill-detail-facts dt{font-size:12px;color:#6a8271}
+.bill-detail-facts dd{margin:4px 0 0;font-size:14px;color:#315440;font-weight:650}
+.bill-secondary-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;border-top:1px solid #dce6dd;padding-top:12px;margin-top:14px}
+.bill-secondary-actions>a,.bill-search-news{font-size:13px;font-weight:670;color:#315e46;display:inline-flex;align-items:center;gap:5px;min-height:42px}
+.bill-fallback{background:#f3f5f1;padding:10px 12px;border-radius:7px}
+.bill-news-list{display:grid;gap:0;margin:10px 0}
+.bill-news-item{padding:12px 0;border-top:1px solid #e0ebe2}
+.bill-news-item>p{font-size:11px!important;line-height:1.4;margin:0 0 5px!important;color:#6b8373!important}
+.bill-news-item>a{font-weight:700;line-height:1.35;font-size:16px;color:#244d36;text-decoration:none}
+.bill-news-item>a:hover{text-decoration:underline}
+.bill-news-item>a svg{display:inline;vertical-align:middle}
+.bill-review-next{padding:0 30px 26px;display:flex;justify-content:flex-end}
+.bill-review-next>a{display:inline-flex;min-height:46px;align-items:center;gap:8px;padding:10px 17px;border-radius:8px;background:#2e654a;color:white;text-decoration:none;font-size:14px;font-weight:720}
+.bill-review-next>a:hover{background:#23513b}
+.bill-review-source{font-size:12px;color:#6b7d71;line-height:1.5;margin:12px 3px}
+@media(max-width:650px){
+ .bill-review-header-top h1{font-size:24px!important}.bill-review-header-top{margin-bottom:10px}
+ .bill-review-header .briefing-tabs{margin-bottom:12px}.bill-review-card{border-radius:12px}
+ .bill-review-pagination{padding:3px 10px;gap:4px}.bill-review-pagination>a,.bill-review-pagination>.bill-nav-disabled{font-size:11px;gap:0;min-height:44px}
+ .bill-review-count{font-size:11px}
+ .bill-review-story{padding:20px 15px 15px;min-height:330px}
+ .bill-review-story>h2{font-size:clamp(25px,6.7vw,31px)!important;margin:9px 0 12px!important}
+ .bill-review-summary{font-size:15px;line-height:1.52}
+ .bill-review-number{font-size:13px}.bill-review-number>span{font-size:11px}
+ .bill-review-latest{margin:11px 0;padding:10px 11px}
+ .bill-review-actions{gap:10px;margin-top:15px}
+ .bill-choice-group{padding:11px}.bill-choice-heading{margin-bottom:9px}.bill-position-buttons{gap:6px}
+ .bill-position-buttons button{min-height:64px;padding:8px 4px;font-size:13px}
+ .bill-panel-links{grid-template-columns:1fr;gap:7px}
+ .bill-panel-link{padding:10px;min-height:60px;gap:9px}
+ .bill-panel-link strong{font-size:14px}.bill-panel-link small{font-size:11px}
+ .bill-extra-panel{padding:12px}.bill-review-next{padding:0 15px 17px}.bill-review-next>a{width:100%;justify-content:center}
+}
+
+/* Touch-first bill review. The swipe target excludes detail/news links and buttons. */
+.bill-swipe-review{min-width:0;display:grid;gap:13px}
+.bill-swipe-hints{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 0;font-size:12px;font-weight:700}
+.bill-swipe-hints>span{display:inline-flex;align-items:center;gap:4px;min-width:0;color:#a34448}
+.bill-swipe-hints>span:last-child{color:#2d7450;text-align:right}
+.bill-swipe-hints>span svg{flex-shrink:0}
+.bill-swipe-stage{position:relative;overflow:hidden;isolation:isolate;min-width:0;border:1px solid #dce6dd;border-radius:12px;background:#f4f7f4}
+.bill-swipe-surface{position:relative;z-index:1;padding:19px 20px 13px;background:#fff;border-radius:11px;touch-action:pan-y pinch-zoom;will-change:transform;transition:transform .19s ease-out;min-width:0}
+.bill-swipe-stage[data-swipe-dragging=true] .bill-swipe-surface{transition:none;user-select:none}
+.bill-swipe-surface>h2{font-family:Inter,system-ui,-apple-system,sans-serif;font-size:clamp(25px,3.3vw,38px)!important;letter-spacing:-.045em;line-height:1.2;max-width:800px;margin:12px 0 14px!important;color:#203c30;overflow-wrap:anywhere}
+.bill-swipe-affordance{position:absolute;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;padding:14px;color:#267049;background:#d8efdf;opacity:0;pointer-events:none;transition:opacity .15s ease}
+.bill-swipe-stage[data-swipe-direction=SUPPORT] .bill-swipe-affordance{opacity:1}
+.bill-swipe-stage[data-swipe-direction=OPPOSE] .bill-swipe-affordance{opacity:1;align-items:flex-end;background:#f6dada;color:#a13a3e}
+.bill-swipe-affordance strong{font-size:13px}
+.bill-swipe-choices .bill-position-buttons button{min-height:75px}
+.bill-swipe-choices .bill-choice-oppose{border-color:#e3b8ba;background:#fff8f8;color:#a13a3e}
+.bill-swipe-choices .bill-choice-support{border-color:#abd7b8;background:#f2faf4;color:#277348}
+.bill-swipe-choices .bill-choice-oppose[aria-pressed=true]{background:#fcebea;border-color:#c9797b;color:#982d31}
+.bill-swipe-choices .bill-choice-support[aria-pressed=true]{background:#e4f2e8;border-color:#68a67d;color:#256344}
+.bill-swipe-review+.bill-review-actions{margin-top:15px}
+.bill-swipe-drag-word{display:none}
+@media(pointer:fine){.bill-swipe-touch-word{display:none}.bill-swipe-drag-word{display:inline}.bill-swipe-surface{cursor:grab}.bill-swipe-stage[data-swipe-dragging=true] .bill-swipe-surface{cursor:grabbing}}
+@media(any-pointer:coarse){.bill-swipe-touch-word{display:inline}.bill-swipe-drag-word{display:none}}
+@media(max-width:650px){
+ .bill-swipe-hints{font-size:11px;gap:4px}
+ .bill-swipe-surface{padding:13px 12px 7px}
+ .bill-swipe-surface>h2{font-size:clamp(25px,6.7vw,31px)!important;margin:9px 0 12px!important}
+ .bill-swipe-choices .bill-position-buttons button{min-height:64px}
+ .bill-swipe-review+.bill-review-actions{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){.bill-swipe-surface,.bill-swipe-affordance{transition:none!important}}

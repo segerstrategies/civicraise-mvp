@@ -28,11 +28,11 @@ function issueKey(value: string) {
   return value.trim().toLocaleLowerCase();
 }
 
-export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }) {
+export default function CampaignBrowser({campaigns,allowPropose}:{campaigns:Campaign[];allowPropose:boolean}) {
   const [query, setQuery] = useState('');
   const [pledgeFilter, setPledgeFilter] = useState<'all' | 'open' | 'closed'>('all');
   const [issueFilter, setIssueFilter] = useState('all');
-  const [sortOrder, setSortOrder] = useState<'recommended' | 'newest' | 'most-funded' | 'near-goal'>('recommended');
+  const [sortOrder, setSortOrder] = useState<'recommended' | 'newest' | 'most-funded' | 'near-goal'>('newest');
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [savedOnly, setSavedOnly] = useState(false);
   const [interestAreas, setInterestAreas] = useState<string[]>([]);
@@ -65,33 +65,10 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
         if (!supabase) return;
         const { data: { user } } = await supabase.auth.getUser();
         if (!user || cancelled) return;
-        const [{ data: profile }, { data: stances }] = await Promise.all([
-          supabase.from('profiles').select('interest_areas').eq('id', user.id).maybeSingle(),
-          supabase.from('legislation_stances').select('bill_code').eq('user_id', user.id),
-        ]);
-        if (cancelled) return;
-        const declaredAreas = Array.isArray(profile?.interest_areas)
-          ? profile.interest_areas.filter((area: unknown): area is string => typeof area === 'string')
-          : [];
-        const billCodes = (stances || []).map((item: any) => item.bill_code).filter(Boolean);
-        if (billCodes.length) {
-          const { data: matchingLegislation } = await supabase
-            .from('legislation_items')
-            .select('issue_areas')
-            .in('bill_code', billCodes)
-            .eq('published', true);
-          if (cancelled) return;
-          const stanceAreas = (matchingLegislation || []).flatMap((item: any) =>
-            Array.isArray(item.issue_areas) ? item.issue_areas : []
-          );
-          const allAreas = [...declaredAreas, ...stanceAreas]
-            .filter((area: unknown): area is string => typeof area === 'string')
-            .map(issueKey)
-            .filter(Boolean);
-          setInterestAreas(Array.from(new Set(allAreas)));
-        } else {
-          setInterestAreas(Array.from(new Set(declaredAreas.map(issueKey).filter(Boolean))));
-        }
+        const {data:profile,error:profileError}=await supabase.from('profiles').select('interest_areas').eq('id',user.id).maybeSingle();
+        if(cancelled||profileError)return;
+        const areas=Array.isArray(profile?.interest_areas)?profile.interest_areas.filter((area:unknown):area is string=>typeof area==='string').map(issueKey).filter(Boolean):[];
+        setInterestAreas(Array.from(new Set<string>(areas)));
       } catch {
         // Recommendations are optional and do not block the public campaign list.
       }
@@ -191,8 +168,8 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
 
   return (
     <>
-      <div className="card" style={{ marginBottom: 18 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 14, alignItems: 'end' }}>
+      <div className="card campaign-discovery">
+        <div className="campaign-search-row">
           <label>
             Search campaigns
             <input
@@ -202,6 +179,10 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
               placeholder="Search by bill, title, or objective"
             />
           </label>
+          <button type="button" className={savedOnly?'btn primary':'btn'} aria-pressed={savedOnly} onClick={()=>setSavedOnly(current=>!current)}>Saved campaigns ({savedIds.length})</button>
+          {allowPropose&&<Link className="btn primary" href="/campaigns/propose">Propose a campaign</Link>}
+        </div>
+        <details className="campaign-filter-details"><summary>Filters and sort</summary><div className="campaign-filters">
           <label>
             Pledge status
             <select
@@ -223,25 +204,19 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
           <label>
             Sort campaigns
             <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value as typeof sortOrder)}>
-              <option value="recommended">Recommended for you</option>
+              <option value="recommended">Your selected issues</option>
               <option value="newest">Recently added</option>
               <option value="most-funded">Most funded</option>
               <option value="near-goal">Closest to goal</option>
             </select>
           </label>
-        </div>
-        <div className="actions" style={{ marginTop: 14 }}>
-          <button type="button" className={savedOnly ? 'btn primary' : 'btn'} aria-pressed={savedOnly} onClick={() => setSavedOnly((current) => !current)}>
-            {savedOnly ? 'Showing saved campaigns' : 'Show saved campaigns'} ({savedIds.length})
-          </button>
-          <Link className="btn" href="/legislation">Support or oppose legislation</Link>
-          <Link className="btn" href="/campaigns/propose">Propose a campaign</Link>
-        </div>
+
+        </div></details>
         <p className="muted" role="status" aria-live="polite">
           Showing {filteredCampaigns.length} of {campaigns.length} campaigns{savedOnly ? ' · saved only' : ''}.
         </p>
         {interestAreas.length === 0 && (
-          <p className="muted">Add issue interests in your <Link href="/profile">profile</Link> to personalize recommendations.</p>
+          <p className="muted">Choose your <Link href="/onboarding">issue interests</Link> to sort campaigns by topic.</p>
         )}
         {message && <p className="muted" role="status" aria-live="polite">{message}</p>}
       </div>
@@ -253,13 +228,13 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
           <button
             type="button"
             className="btn"
-            onClick={() => { setQuery(''); setPledgeFilter('all'); setIssueFilter('all'); setSavedOnly(false); setSortOrder('recommended'); }}
+            onClick={() => { setQuery(''); setPledgeFilter('all'); setIssueFilter('all'); setSavedOnly(false); setSortOrder('newest'); }}
           >
             Clear filters
           </button>
         </div>
       ) : (
-        <div className="grid">
+        <div className="grid campaign-discovery-grid">
           {filteredCampaigns.map((campaign) => {
             const raised = cents(campaign.raised_cents, campaign.raised);
             const goal = cents(campaign.goal_cents, campaign.goal);
@@ -270,11 +245,11 @@ export default function CampaignBrowser({ campaigns }: { campaigns: Campaign[] }
             const goalAmount = (goal / 100).toLocaleString(undefined, { style: 'currency', currency: 'USD' });
 
             return (
-              <article className="card" key={campaign.id || campaign.slug}>
-                <div className="eyebrow">{campaign.bill || 'Civic campaign'} · {String(campaign.status || 'STATUS UNAVAILABLE').toUpperCase()}</div>
+              <article className="card campaign-discovery-card" key={campaign.id || campaign.slug}>
+                <div className="campaign-card-meta"><span>{campaign.bill || 'Civic campaign'}</span><span>{String(campaign.status || 'Status unavailable').toLowerCase().replaceAll('_',' ')}</span></div>
                 <h2>{campaign.title || 'Untitled campaign'}</h2>
                 <p className="muted">{campaign.description}</p>
-                <p><strong>{raisedAmount}</strong>{goal > 0 ? <> of {goalAmount}</> : ' raised'}</p>
+                <p className="campaign-card-funding"><strong>{raisedAmount}</strong>{goal > 0 ? <> of {goalAmount}</> : ' raised'} <span>test pledges</span></p>
                 {goal > 0 && (
                   <p className="muted">{Math.round(progress)}% funded · {raised >= goal ? 'Goal reached' : (Math.max(0, goal - raised) / 100).toLocaleString(undefined, { style: 'currency', currency: 'USD' }) + ' to go'}</p>
                 )}

@@ -211,18 +211,26 @@ export default function Onboarding() {
   return (
     <div className="onboarding-form">
       <div className="onboarding-intro interior-intro">
-        <div className="eyebrow">GETTING STARTED · STEP 1 OF 1</div>
         <h1>Make CivicRaise yours</h1>
-        <p className="muted">Tell us what issues matter to you and where you are. We’ll use this information to make your CivicRaise experience more relevant.</p>
+        <p className="muted">Choose topics you want in your feed. You can change these at any time.</p>
       </div>
 
       <form className="card form" onSubmit={save}>
-        <label>
-          Email <span aria-hidden="true">*</span>
-          <input type="email" value={email} autoComplete="email" readOnly required aria-describedby="onboarding-email-help" />
-          <span className="form-help" id="onboarding-email-help">Required for your account and used to sign in.</span>
-        </label>
+        <fieldset className="onboarding-section">
+          <legend>Which issues interest you?</legend><p className="form-help onboarding-selection-count">{form.interestAreas.length?form.interestAreas.length+" selected":"Select any that apply. You can also continue without selecting."}</p>
+          <div className="interest-options">
+            {interestAreas.map((area) => (
+              <label className="interest-option" key={area}>
+                <input type="checkbox" checked={form.interestAreas.includes(area)} onChange={() => toggleInterest(area)} />
+                <span>{area}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
+        <details className="onboarding-profile-details">
+          <summary>Optional profile details</summary>
+          <div className="onboarding-profile-body"><p className="form-help">Signed in as {email}. Location and contact information are optional.</p>
         <label>
           Full name <span className="form-help">Optional</span>
           <input value={form.fullName} onChange={(event) => update('fullName', event.target.value)} autoComplete="name" maxLength={120} />
@@ -254,17 +262,9 @@ export default function Onboarding() {
           </div>
         </fieldset>
 
-        <fieldset className="onboarding-section">
-          <legend>Which issues interest you? <span className="form-help">Select any that apply</span></legend>
-          <div className="interest-options">
-            {interestAreas.map((area) => (
-              <label className="interest-option" key={area}>
-                <input type="checkbox" checked={form.interestAreas.includes(area)} onChange={() => toggleInterest(area)} />
-                <span>{area}</span>
-              </label>
-            ))}
+
           </div>
-        </fieldset>
+        </details>
 
         {message && <p className={messageIsError ? 'onboarding-status onboarding-error' : 'onboarding-status onboarding-success'} role={messageIsError ? 'alert' : 'status'} aria-live="polite">{message}</p>}
         <div className="actions">

@@ -8,7 +8,10 @@ insert into auth.users(id,email) values
  ('10000000-0000-0000-0000-000000000004','review-outsider@example.invalid');
 update public.profiles set role='admin' where id='10000000-0000-0000-0000-000000000001';
 insert into public.advocate_profiles(id,firm_name) values('10000000-0000-0000-0000-000000000003','Synthetic test advocate');
+-- Seed a pre-floor historical campaign in this rollback-only fixture, then restore enforcement.
+alter table public.campaigns disable trigger campaign_goal_floor;
 insert into public.campaigns(id,slug,title,status,goal_cents) values('10000000-0000-0000-0000-000000000010','hr-5602-acceptance-test','Synthetic H.R. 5602 acceptance test','PUBLISHED',500);
+alter table public.campaigns enable trigger campaign_goal_floor;
 insert into public.campaign_milestones(id,campaign_id,name,amount_cents,sequence) values
  ('10000000-0000-0000-0000-000000000011','10000000-0000-0000-0000-000000000010','First test milestone',250,1),
  ('10000000-0000-0000-0000-000000000012','10000000-0000-0000-0000-000000000010','Second test milestone',250,2);

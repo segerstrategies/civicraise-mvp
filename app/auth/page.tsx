@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { ShieldCheck, Eye, EyeOff, Layers3, CheckCircle2 } from 'lucide-react';
 import './login.css';
 import { createClient } from '@/lib/supabase-browser';
 import { authErrorMessage, callbackUrl, fetchEnabledSocialProviders, safeNextPath, socialCallbackUrl, persistSocialHandoff, socialLoginAllowed, socialProviders, type SocialProvider } from '@/lib/oauth';
@@ -163,20 +163,20 @@ export default function Auth() {
   return (
     <div className="login-shell">
       <aside className="login-brand-panel">
-        <div className="login-wordmark">CIVICRAISE</div>
+        <div className="login-wordmark"><span className="login-logo-mark"><Layers3 size={22} aria-hidden="true"/></span>CivicRaise</div>
         <div>
-          <p className="login-kicker">A NEW WAY TO TAKE ACTION</p>
-          <h1>Fund the change<br/><em>you want to see.</em></h1>
-          <p>Discover issues, explore campaigns, and see how transparent advocacy works.</p>
+          <h1>Congress, made easier to follow.</h1>
+          <p>Browse bills, read the facts and save your position privately.</p>
+          <ul className="login-benefits"><li><CheckCircle2 size={20} aria-hidden="true"/> A feed based on issues you choose</li><li><CheckCircle2 size={20} aria-hidden="true"/> Bill details and related news</li><li><CheckCircle2 size={20} aria-hidden="true"/> Swipe or tap to save your position</li></ul>
         </div>
         <div className="login-demo"><span/> DEMO ENVIRONMENT · TEST MONEY ONLY</div>
       </aside>
       <section className="login-panel" aria-labelledby="login-title">
-        <div className="login-mobile-brand">CIVICRAISE</div>
+        <div className="login-mobile-brand"><span className="login-logo-mark"><Layers3 size={22} aria-hidden="true"/></span>CivicRaise</div>
         <div className="login-form-box">
-          <div className="login-security"><ShieldCheck size={18} aria-hidden="true"/> Registered access</div>
+          <div className="login-security"><ShieldCheck size={17} aria-hidden="true"/> Account access</div>
           <h2 id="login-title">{recovery === 'reset' ? 'Reset your password' : recovery === 'resend' ? 'Resend confirmation' : signingIn ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="login-description">{recovery ? 'Enter the email address you used to register.' : signingIn ? 'Sign in to enter CivicRaise, including the demo.' : 'Register to explore the CivicRaise demo.'}</p>
+          <p className="login-description">{recovery ? 'Enter the email address you used to register.' : signingIn ? 'Sign in to pick up where you left off.' : 'Create an account to follow legislation and explore the demo.'}</p>
           <div className="login-tabs" role="group" aria-label="Account access">
             <button type="button" aria-pressed={signingIn} disabled={isSubmitting} onClick={() => { setMode('signin'); setRecovery(null); setMessage(''); }}>Sign in</button>
             <button type="button" aria-pressed={!signingIn} disabled={isSubmitting} onClick={() => { setMode('signup'); setRecovery(null); setMessage(''); }}>Create account</button>

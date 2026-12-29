@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:auth
       - run: npm run test:congress
       - run: npm run test:intelligence
+      - run: node --test tests/briefing.test.mjs tests/bill-news.test.mjs tests/swipe.test.mjs
       - run: npm run test:deadlines
       - run: npm run test:demo-proposals
       - run: npm run build
@@ -130,6 +131,8 @@ jobs:
           exit 1
       - name: Exercise authenticated five-role journeys and record observations
         run: node scripts/test-platform-journeys.mjs
+      - name: Verify role-specific workspace and capture responsive screenshots
+        run: node scripts/test-workspace-ui.mjs
       - name: Explicitly report setup failures
         if: always()
         run: |
