@@ -8,6 +8,7 @@ import SponsorPlacement from '@/components/SponsorPlacement';
 import BillDiscussion from '@/components/BillDiscussion';
 import WatchButton from '@/components/WatchButton';
 import MarkBillSeen from '@/components/MarkBillSeen';
+import SourceViewpoints from '@/components/SourceViewpoints';
 export type ReviewPanel='learn'|'news'|'supporters'|'opponents'|'';
 const date=(v:string)=>v||'Date unavailable';
 export default async function BillReviewPanels({story,userId,panel,learnHref,newsHref,supportersHref,opponentsHref,position,closeHref,congress,role,saved,watchAvailable}:{story:Story;userId:string;panel:ReviewPanel;learnHref:string;newsHref:string;supportersHref:string;opponentsHref:string;position:'SUPPORT'|'OPPOSE'|null;closeHref:string;congress:number;role:'citizen'|'lobbyist'|'admin'|'unknown';saved:boolean;watchAvailable:boolean}){
@@ -27,6 +28,7 @@ export default async function BillReviewPanels({story,userId,panel,learnHref,new
    {canViewBoards&&<><Link className={'bill-panel-link discussion-support'+(panel==='supporters'?' active':'')} href={panel==='supporters'?closeHref:supportersHref} prefetch={false} scroll={false} aria-expanded={panel==='supporters'} aria-controls="bill-extra-panel"><MessageCircle size={24} aria-hidden="true"/><span><strong>What supporters are saying</strong><small>Community and sponsored viewpoints</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link>
    <Link className={'bill-panel-link discussion-oppose'+(panel==='opponents'?' active':'')} href={panel==='opponents'?closeHref:opponentsHref} prefetch={false} scroll={false} aria-expanded={panel==='opponents'} aria-controls="bill-extra-panel"><MessageCircle size={24} aria-hidden="true"/><span><strong>What opponents are saying</strong><small>Community and sponsored viewpoints</small></span><ArrowUpRight size={20} aria-hidden="true"/></Link></>}
   </div>
+  {canViewBoards&&onBoard&&<SourceViewpoints id={story.id}/>}
   {canViewBoards&&onBoard&&<BillDiscussion key={story.id+'/'+panel} billId={story.id} side={panel==='supporters'?'SUPPORT':'OPPOSE'} userId={userId} position={position} closeHref={closeHref} readOnly={role==='admin'}/>}
   {canViewBoards&&!onBoard&&<section className="bill-sponsor-area" aria-label="Sponsored placements">
    <h3>Sponsored placements</h3>
@@ -41,9 +43,10 @@ export default async function BillReviewPanels({story,userId,panel,learnHref,new
     <h4>Committees</h4>{detail.committees===null?<p>Committee records could not be loaded.</p>:detail.committees.length?<ul>{detail.committees.map((c,i)=><li key={i}>{c.name}{c.activities.length>0&&<small> — {c.activities.map(a=>a.name+(a.date?' ('+a.date+')':'')).join('; ')}</small>}</li>)}</ul>:<p>No committee records returned.</p>}
     <h4>Recent recorded actions</h4>{detail.actions===null?<p>Action history could not be loaded.</p>:detail.actions.length?<ol>{detail.actions.slice(0,5).map((a,i)=><li key={i}><strong>{date(a.date)}</strong> · {a.text}</li>)}</ol>:<p>No actions returned.</p>}
    </>:<p className="bill-fallback">Official details are unavailable right now. {story.summary?'The stored summary is shown above; it may not reflect the latest version.':'Check the official record for details.'}</p>}
+   <SourceViewpoints id={story.id}/>
    <div className="bill-secondary-actions">
     <a href={story.source} target="_blank" rel="noreferrer">Official Congress.gov record <ExternalLink size={14}/></a>
-    {watchAvailable&&role!=='lobbyist'&&<WatchButton bill={story} userId={userId} initial={saved} compact refreshOnChange/>}
+    {watchAvailable&&role==='admin'&&<WatchButton bill={story} userId={userId} initial={saved} compact refreshOnChange/>}
     {story.changed&&<MarkBillSeen bill={story} userId={userId}/>}
     {role==='citizen'&&<Link href={proposal} className="btn">Start a campaign</Link>}
     {role==='lobbyist'&&<Link href="/advocate/rfps" className="btn">Explore opportunities</Link>}
