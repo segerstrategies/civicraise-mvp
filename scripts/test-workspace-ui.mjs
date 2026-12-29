@@ -88,7 +88,8 @@ try{
   await supporterBoard.getByText(/Paid advertisement · Paid for by Synthetic QA Organization/).waitFor();
   await supporterBoard.getByLabel('Share your perspective').fill('Synthetic QA community message only.');
   await supporterBoard.getByRole('button',{name:'Post message',exact:true}).click();
-  await supporterBoard.getByText('Synthetic QA community message only.',{exact:true}).waitFor();
+  await supporterBoard.getByText('Your message was posted.',{exact:true}).waitFor();
+  await supporterBoard.locator('article.bill-discussion-message').getByText('Synthetic QA community message only.',{exact:true}).waitFor();
   const published=await service.from('bill_discussion_posts').select('bill_id,side,author_id').eq('bill_id',fixtureId).eq('author_id',citizen.id).single();assert.ifError(published.error);assert.equal(published.data.side,'SUPPORT');
   page.once('dialog',d=>d.accept());await supporterBoard.getByRole('button',{name:'Delete message'}).click();await supporterBoard.getByText('No community messages yet.').waitFor();
   await story.getByRole('link',{name:/What opponents are saying/}).click();
