@@ -88,7 +88,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
  const stanceResult=role==='citizen'&&story?await sb.from('legislation_stances').select('stance').eq('user_id',user.id).eq('bill_code',positionKey(story)).maybeSingle():{data:null,error:null};
  const panelHref=(extra:ReviewPanel)=>href(view,sourcePage,sliced.page,query,extra,story?.id||'',measureType);
  return <div className="bill-review-workspace">
-  <header className="bill-review-header">
+  <div className="bill-review-header">
    <div className="bill-review-header-top"><h1>Your legislative feed</h1><Link href="/onboarding" className="briefing-preferences" aria-label="Edit issue preferences"><Settings2 size={19} aria-hidden="true"/><span>Preferences</span></Link></div>
    <form className="briefing-search" action="/dashboard"><input type="hidden" name="view" value="latest"/><Search size={20} aria-hidden="true"/><input name="q" aria-label="Search legislation" placeholder="Search bills or enter a bill number" defaultValue={query} maxLength={120}/><button type="submit">Search</button></form>
    <nav aria-label="Feed sections" className="briefing-tabs">{tabs.map(t=><Link key={t.id} href={href(t.id)} aria-current={view===t.id?'page':undefined}>{t.label}</Link>)}</nav>
@@ -96,7 +96,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<Rec
    {query&&(view==='latest'||view==='for-you')&&<div className="briefing-query">Results for <strong>{query}</strong><Link href={href(view)}>Clear</Link></div>}
    {view==='for-you'&&!interests.length&&<div className="bill-context-link"><Link href="/onboarding">Choose your issues to personalize this feed</Link></div>}
    {measureType&&<div className="bill-context-link">Filtered by {TYPES[measureType as keyof typeof TYPES].replaceAll('-',' ')} <Link href={href(view)}>Clear filter</Link></div>}
-  </header>
+  </div>
   {unavailable&&<p className="briefing-source-notice">{exact?'The official bill could not be verified right now.':view==='committee'?'Official committee records are unavailable right now.':view==='following'?'Some bill records could not be refreshed. Saved actions are not current status.':'Live congressional updates are unavailable. Stored records are marked below.'} <a href="https://www.congress.gov/" target="_blank" rel="noreferrer">Congress.gov <ArrowUpRight size={13}/></a></p>}
   {(watchError||curatedResult.error||stanceResult.error||role==='unknown')&&<p role="status" className="briefing-source-notice">Some account or curated data could not be loaded. Refresh to retry.</p>}
   {story?<section aria-label="Legislative story" className="bill-review-card" key={story.id}>
