@@ -29,6 +29,16 @@ revoke all on function public.enforce_proposal_goal_floor() from public, anon, a
 create trigger proposal_goal_floor before insert or update of proposed_goal_cents on public.campaign_proposals
 for each row execute function public.enforce_proposal_goal_floor();
 
+-- Repair outstanding fictional tester proposals produced by the older demo runner.
+-- Do not alter genuine submissions or already reviewed campaign history.
+update public.campaign_proposals cp
+set proposed_goal_cents = 500000
+where cp.status = 'SUBMITTED'
+  and cp.proposed_goal_cents < 500000
+  and cp.title like 'DEMO — %'
+  and exists (select 1 from public.demo_personas dp where dp.user_id = cp.submitted_by);
+
+
 -- A voter can read both boards; they can post only to their saved side.
 -- Curated records use legacy position keys; resolve only the exact Congress/type/number.
 create or replace function public.is_discussion_voter()
