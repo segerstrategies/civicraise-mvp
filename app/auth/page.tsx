@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import './login.css';
 import { createClient } from '@/lib/supabase-browser';
-import { authErrorMessage, callbackUrl, fetchEnabledSocialProviders, safeNextPath, socialCallbackUrl, socialHandoffCookie, socialLoginAllowed, socialProviders, type SocialProvider } from '@/lib/oauth';
+import { authErrorMessage, callbackUrl, fetchEnabledSocialProviders, safeNextPath, socialCallbackUrl, persistSocialHandoff, socialLoginAllowed, socialProviders, type SocialProvider } from '@/lib/oauth';
 
 function getSafeNextPath() {
   return safeNextPath(new URLSearchParams(window.location.search).get('next'), window.location.origin);
@@ -47,7 +47,7 @@ export default function Auth() {
     try {
       const supabase = createClient();
       if (!supabase) { setMessage('CivicRaise is not connected to its account service. Try again later.'); setIsSubmitting(false); return; }
-      document.cookie = socialHandoffCookie(window.location.origin, getSafeNextPath());
+      persistSocialHandoff(getSafeNextPath());
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo: socialCallbackUrl(window.location.origin) },
