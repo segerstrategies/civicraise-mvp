@@ -266,7 +266,7 @@ try {
     await p.getByRole('checkbox').first().check();
     await p.locator('form').getByRole('button', { name: /save|continue|finish/i }).click();
     await p.waitForURL(BASE + '/dashboard');
-    await visit('Citizen', '/dashboard', heading('Your CivicRaise activity'));
+    await visit('Citizen', '/dashboard', heading('Your legislative feed'));
     const profile = await row('profiles','id',users.Citizen.id);
     assert.equal(profile.full_name, 'QA Citizen Updated');
     assert(profile.onboarding_completed_at && profile.interest_areas.length);
@@ -307,7 +307,7 @@ try {
   });
   await step('outsider-login','Security','Authenticate ordinary non-backer; reject admin and role escalation', ['setup'], async () => {
     await signIn('Outsider','/dashboard',768);
-    const p = await visit('Outsider','/dashboard',heading('Your CivicRaise activity'));
+    const p = await visit('Outsider','/dashboard',heading('Your legislative feed'));
     await deny(p,'/api/admin/select-bid',{bidId:'00000000-0000-4000-8000-000000000001'},403);
     await deny(p,'/api/admin/advocate',{advocateId:users.Advocate.id,status:'verified'},403);
     const sb = createClient(API, ANON, { auth: {persistSession:false,autoRefreshToken:false} });
@@ -356,7 +356,7 @@ try {
     assert.equal(pledge.provider,'mock'); assert.equal(Number(pledge.amount_cents),10000);
     const c=await row('campaigns','id',campaign.id);
     assert.equal(c.status,'FUNDED'); assert.equal(Number(c.raised_cents),10000);
-    await visit('Citizen','/dashboard',q=>q.getByText(title,{exact:false}).first());
+    await visit('Citizen','/dashboard/activity',q=>q.getByText(title,{exact:false}).first());
     return 'Saved campaign locally; one mock $100 pledge recorded; campaign FUNDED; dashboard reflects activity.';
   });
   await step('advocate-login','Advocate','Sign in and update advocate profiles', ['setup'], async () => {

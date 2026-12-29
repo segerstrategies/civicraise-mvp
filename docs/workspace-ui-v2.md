@@ -1,0 +1,9 @@
+# Feed-first UX iteration
+Bill's feedback: navigation and workflows take too many clicks; CivicRaise should feel like a personalized legislative news feed with clear actions.
+
+- /dashboard is the feed, with For you, Latest, In committee and Following tabs. /dashboard/activity preserves prior pledges, reviews, and demo budget. The primary nav Watchlist opens Following in the same feed. Existing legislative routes are unchanged.
+- Matching is based only on explicitly selected issue areas, curated tags, and bill title keywords. No inferred position, ideology, or targeting by district.
+- Each story provides a bill detail link, official source, direct follow (when a recorded action is available), private support/oppose on curated legislation only, and a campaign proposal prefill. A proposal requires a user-entered objective and explicit submission. Lobbyists see follow and opportunity browsing, not constituent position or campaign controls in the feed.
+- Bill number lookup is direct for the current Congress. Keyword search and ranking are limited to the displayed source page (up to 100); committee matches are latest-action candidates, not an exhaustive pending inventory. Curated fallback and saved snapshots are marked non-live. A missing Congress.gov key or outage is visible, not silently replaced by invented information.
+- No schema, auth, role permissions, financial behavior, production settings, or third-party messaging changes. Existing backend authorization remains authoritative. Draft preview only.
+- Local CI verifies the role-specific navigation and viewport widths, follows/unfollows a disposable fixture, saves a private stance, checks prefilled proposal details and no auto-filled objective, checks lobbyist separation. Feed helper unit coverage validates exact bill lookup, sorting, merge and pagination.

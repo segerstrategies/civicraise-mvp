@@ -1,21 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { BookOpen, BriefcaseBusiness, ClipboardList, House, Menu, MessageSquare, Users, X, type LucideIcon } from 'lucide-react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Bookmark, BriefcaseBusiness, ClipboardList, House, Menu, MessageSquare, Users, X, type LucideIcon } from 'lucide-react';
 import { createClient } from '@/lib/supabase-browser';
 import AuthControls from '@/components/AuthControls';
 
 type Destination = { href:string; label:string; icon:LucideIcon; matches?:string };
 const constituent:Destination[]=[
-  {href:'/dashboard',label:'Overview',icon:House},
-  {href:'/legislation/discover',label:'Legislation',icon:BookOpen,matches:'/legislation'},
+  {href:'/dashboard',label:'Feed',icon:House},
   {href:'/campaigns',label:'Campaigns',icon:Users,matches:'/campaigns'},
+  {href:'/dashboard?view=following',label:'Watchlist',icon:Bookmark},
   {href:'/messages',label:'Messages',icon:MessageSquare},
 ];
 const lobbyist:Destination[]=[
-  {href:'/advocate/dashboard',label:'Overview',icon:House},
+  {href:'/dashboard',label:'Feed',icon:House},
   {href:'/advocate/rfps',label:'Opportunities',icon:BriefcaseBusiness,matches:'/advocate/rfps'},
   {href:'/advocate/contracts',label:'Contracts',icon:ClipboardList,matches:'/advocate/contracts'},
   {href:'/messages',label:'Messages',icon:MessageSquare},
@@ -24,8 +24,11 @@ function active(path:string,link:Destination){
  return path===link.href||Boolean(link.matches&&(path===link.matches||path.startsWith(link.matches+'/')))||(link.href==='/advocate/contracts'&&path.startsWith('/advocate/deliverables/'));
 }
 
-export default function Navigation(){
+export default function Navigation(){return <Suspense fallback={null}><WorkspaceNavigation/></Suspense>;}
+function WorkspaceNavigation(){
  const pathname=usePathname();
+ const query=useSearchParams();
+ const watching=pathname==='/dashboard'&&query.get('view')==='following';
  const [workspace,setWorkspace]=useState<'constituent'|'lobbyist'>('constituent');
  const [admin,setAdmin]=useState(false);
  const [ready,setReady]=useState(false);
@@ -59,17 +62,21 @@ export default function Navigation(){
    return()=>{document.removeEventListener('keydown',escape);document.removeEventListener('pointerdown',outside);};
  },[open]);
  const links=workspace==='lobbyist'?lobbyist:constituent;
- const moreActive=pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
+ const moreActive=pathname==='/dashboard/activity'||pathname==='/advocate/dashboard'||pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
  return <div className="workspace-navigation" ref={root}>
    <nav className="workspace-primary" aria-label="Main navigation">
-     {links.map(link=>{const Icon=link.icon;const selected=active(pathname,link);return <Link key={link.href} href={link.href} className={selected?'workspace-nav-link selected':'workspace-nav-link'} aria-current={selected?'page':undefined} onClick={()=>setOpen(false)}><Icon size={20} strokeWidth={1.8} aria-hidden="true"/><span>{link.label}</span></Link>;})}
+     {links.map(link=>{const Icon=link.icon;const selected=link.href==='/dashboard?view=following'?watching||pathname==='/legislation/watchlist':link.href==='/dashboard'?pathname==='/dashboard'&&(!watching||workspace==='lobbyist'):active(pathname,link);return <Link key={link.href} href={link.href} className={selected?'workspace-nav-link selected':'workspace-nav-link'} aria-current={selected?'page':undefined} onClick={()=>setOpen(false)}><Icon size={20} strokeWidth={1.8} aria-hidden="true"/><span>{link.label}</span></Link>;})}
      <button type="button" ref={toggle} aria-controls="workspace-more" aria-expanded={open} className={'workspace-nav-link workspace-more-toggle'+(moreActive?' selected':'')} onClick={()=>setOpen(v=>!v)}>{open?<X size={20} aria-hidden="true"/>:<Menu size={20} aria-hidden="true"/>}<span>More</span></button>
    </nav>
    <div id="workspace-more" className="workspace-more" hidden={!open}>
      <div className="workspace-menu-section">
        <div className="workspace-menu-heading">{workspace==='lobbyist'?'Your workspace':'Your activity'}</div>
-       {workspace==='lobbyist'&&<><Link href="/legislation/discover">Legislation</Link><Link href="/campaigns">Campaigns</Link><Link href="/advocate">Lobbyist profile</Link></>}
-       <Link href="/legislation/watchlist">Saved bills & briefing</Link>
+       {workspace==='lobbyist'&&<><Link href="/advocate/dashboard">Lobbyist dashboard</Link><Link href="/campaigns">Campaigns</Link><Link href="/advocate">Lobbyist profile</Link></>}
+       {workspace==='lobbyist'?<Link href="/dashboard?view=following" onClick={()=>setOpen(false)}>Saved bills &amp; briefing</Link>:<Link href="/dashboard/activity">My activity</Link>}
+       <Link href="/legislation/meetings">Committee calendar</Link>
+       <Link href="/legislation/members">Members &amp; votes</Link>
+       <Link href="/legislation">Curated legislation</Link>
+       <Link href="/onboarding">Issue preferences</Link>
        <Link href="/ratification">Campaign reviews</Link>
        {ready&&workspace==='constituent'&&<Link href="/advocate">Lobbyist registration</Link>}
        {admin&&<Link href="/admin">Administration</Link>}

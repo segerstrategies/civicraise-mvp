@@ -47,6 +47,7 @@ jobs:
       - run: npm run test:auth
       - run: npm run test:congress
       - run: npm run test:intelligence
+      - run: node --test tests/briefing.test.mjs
       - run: npm run test:deadlines
       - run: npm run test:demo-proposals
       - run: npm run build
