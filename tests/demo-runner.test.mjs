@@ -78,6 +78,10 @@ test('full simulated run separates the lobbyist from constituents and preserves 
   assert.deepEqual(result.failures,[]);
   assert.equal(result.cohorts.constituents.completed,9);
   assert.equal(result.cohorts.lobbyist.completed,1);
+  assert.equal(result.reports.length,10);
+  assert.equal(result.reports.filter(r=>r.cohort==='constituents').length,9);
+  assert.equal(result.reports.filter(r=>r.cohort==='lobbyist').length,1);
+  assert.ok(result.reports.every(r=>r.note.length>0));
   assert.deepEqual(result.cohorts.lobbyist.counts,{lobbyist_legislative_review:1,lobbyist_campaign_review:1,lobbyist_demo_bid:1});
   assert.ok(result.cohorts.constituents.counts.test_pledge>0);
   assert.ok(result.cohorts.constituents.counts.bill_position>0);

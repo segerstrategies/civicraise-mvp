@@ -162,7 +162,7 @@ export default function Dashboard() {
     <>
       <div className="interior-intro"><div className="eyebrow">CITIZEN DASHBOARD</div>
       <h1>Your CivicRaise activity</h1>
-      {email && <p className="muted">Signed in as {email}</p>}</div>
+      {email && <p className="muted">Signed in as {email}</p>}<div className="actions"><Link className="btn" href="/legislation/watchlist">Legislative briefing</Link><Link className="btn" href="/messages">Campaign messages</Link><Link className="btn" href="/feedback">Beta feedback</Link></div></div>
       {message && <div className="notice" role="alert">{message}</div>}
       {demoBudget !== null && <div className="notice"><strong>Fictional demo account.</strong> Test budget: ${(demoBudget / 100).toFixed(2)}. {message ? 'Remaining balance unavailable.' : `Remaining: $${Math.max(0, demoBudget / 100 - total).toFixed(2)}.`} No real funds are used.</div>}
 

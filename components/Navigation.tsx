@@ -9,6 +9,8 @@ const links = [
   { href: '/legislation', label: 'Legislation' },
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/profile', label: 'Profile' },
+  { href: '/feedback', label: 'Feedback' },
+
   { href: '/ratification', label: 'Ratification' },
   { href: '/advocate/dashboard', label: 'Advocate' },
   { href: '/admin', label: 'Admin' },
@@ -56,6 +58,7 @@ export default function Navigation() {
         {links.map((link) => {
           const active = pathname === link.href;
           const inSection = (link.href === '/campaigns' && pathname.startsWith('/campaigns/'))
+            || (link.href === '/legislation' && pathname.startsWith('/legislation/'))
             || (link.href === '/advocate/dashboard' && pathname.startsWith('/advocate/'));
 
           return (

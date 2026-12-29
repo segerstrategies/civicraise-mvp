@@ -1,0 +1,15 @@
+import Link from "next/link";
+import {createClient} from "@/lib/supabase-server";
+import {latestBill,billSource,pageNumber} from "@/lib/intelligence";
+import WatchButton from "@/components/WatchButton";
+import MarkBillSeen from "@/components/MarkBillSeen";
+export default async function Watchlist({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
+ const p=await searchParams,page=pageNumber(p.page),sb=await createClient(),user=(await sb?.auth.getUser())?.data.user;
+ if(!sb||!user)return <p>Sign in to see your private watchlist.</p>;
+ const result=await sb.from("legislative_watchlist").select("bill_id,title,last_seen_date,last_seen_action",{count:"exact"}).eq("user_id",user.id).order("created_at",{ascending:false}).order("bill_id").range((page-1)*10,page*10-1);
+ if(result.error)return <div className="card"><h1>Watchlist unavailable</h1><p>Try again later. No tracked bills were removed.</p></div>;
+ const items=await Promise.all((result.data??[]).map(async row=>({row,bill:await latestBill(process.env.CONGRESS_API_KEY,row.bill_id)})));
+ const cutoff=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
+ const updated=items.filter(({row,bill})=>bill&&bill.action&&bill.date&&(bill.action!==row.last_seen_action||bill.date!==row.last_seen_date));
+ return <><div className="interior-intro"><h1>My legislative briefing</h1><p className="muted">Your private watchlist. Latest actions are refreshed from Congress.gov when opened; changes stay flagged until reviewed. Weekly highlights cover the last seven days on this page. No email or push notifications are sent.</p><Link className="btn primary" href="/legislation/discover">Find legislation</Link></div><div className="card"><h2>Weekly highlights</h2><p>{updated.length} changed records on this page · {items.filter(x=>x.bill?.date&&x.bill.date>=cutoff).length} with a recorded action in the last seven days · {items.filter(x=>!x.bill).length} unavailable.</p><p>{result.count??"Unknown"} tracked bills across all pages.</p></div>{items.length?items.map(({row,bill})=>{const changed=updated.some(x=>x.row.bill_id===row.bill_id);const savedBill=bill??{id:row.bill_id,code:row.bill_id,title:row.title,source:billSource(row.bill_id),date:row.last_seen_date,action:row.last_seen_action,stage:"Unavailable"};return <article className="card" key={row.bill_id}><div className="eyebrow">{!bill?"SOURCE UNAVAILABLE":changed?"ACTION CHANGED":"NO CHANGE DETECTED"}</div><h2><Link href={"/legislation/record/"+row.bill_id}>{savedBill.title}</Link></h2><p>{bill?"Latest action: ":"Last reviewed action (not current): "}{savedBill.date} {savedBill.action}</p><div className="actions">{changed&&bill&&<MarkBillSeen bill={bill} userId={user.id}/>}<WatchButton bill={savedBill} userId={user.id} initial={true}/></div></article>}):<p>No tracked bills on this page.</p>}<div className="actions">{page>1&&<Link className="btn" href={"/legislation/watchlist?page="+(page-1)}>Previous</Link>}{(result.count??0)>page*10&&page<999&&<Link className="btn" href={"/legislation/watchlist?page="+(page+1)}>Next</Link>}</div></>;
+}
