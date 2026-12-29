@@ -59,3 +59,34 @@ export async function members(key:string|undefined,congress:number,state:unknown
     return {available:true,items:rows(b.members).map(m=>({id:string(m.bioguideId),name:string(m.name),state:string(m.state),district:typeof m.district==="number"?m.district:null,party:string(m.partyName),terms:rows(record(m.terms).item).map(t=>string(t.chamber))})).filter(m=>/^[A-Z]\d{6}$/.test(m.id)&&m.name),hasNext:!!string(record(b.pagination).next),page,state:st};
   }catch{return {available:false,items:[],hasNext:false,page,state:st};}
 }
+
+export type Material={id:string;title:string;chamber:string;updated:string;description:string;source:string};
+export async function committeeMaterials(key:string|undefined,congress:number,kind:unknown,pageValue:unknown){
+ const page=pageNumber(pageValue),type=kind==="hearing"?"hearing":kind==="vote"?"vote":"report";
+ const endpoint=type==="hearing"?"hearing":type==="vote"?"house-vote":"committee-report";
+ const field=type==="hearing"?"hearings":type==="vote"?"houseRollCallVotes":"reports";
+ try{
+   if(!Number.isInteger(congress)||congress<100||congress>199)throw Error("Invalid Congress");
+   const b=await get(endpoint+"/"+congress,key,50,page);
+   if(!Array.isArray(b[field]))throw Error("Records unavailable");
+   const items:Material[]=[];
+   for(const x of rows(b[field])){
+     if(Number(x.congress)!==congress)continue;
+     const updated=string(x.updateDate), chamber=string(x.chamber);
+     if(type==="report"){
+       const t=string(x.type).toLowerCase(),n=String(x.number??""),p=String(x.part??"1"),reportType=({hrpt:"house-report",srpt:"senate-report",erpt:"executive-report"} as Record<string,string>)[t];
+       if(!reportType||!/^\d{1,6}$/.test(n)||!/^\d{1,4}$/.test(p))continue;
+       items.push({id:t+"/"+n+"/"+p,title:string(x.citation)||t.toUpperCase()+" "+n,chamber,updated,description:"Report part "+p,source:"https://www.congress.gov/committee-report/"+congress+suffix(congress)+"-congress/"+reportType+"/"+n});
+     }else if(type==="hearing"){
+       const jacket=String(x.jacketNumber??"");if(!/^\d{1,7}$/.test(jacket))continue;
+       items.push({id:chamber+"/"+jacket,title:"Hearing jacket "+jacket,chamber,updated,description:x.number?"Hearing number "+String(x.number):"Hearing number unavailable",source:"https://www.congress.gov/committee-schedule"});
+     }else{
+       const n=String(x.rollCallNumber??""),date=string(x.startDate),session=String(x.sessionNumber??"");
+       if(!/^\d{1,6}$/.test(n)||!/^20\d{2}-\d{2}-\d{2}/.test(date)||!["1","2"].includes(session))continue;
+       const bill=string(x.legislationType)+" "+String(x.legislationNumber??""),amendment=string(x.amendmentType)+" "+String(x.amendmentNumber??"");
+       items.push({id:session+"/"+n,title:"House roll call "+n,chamber:"House",updated,description:date.slice(0,10)+" · "+(bill.trim()||amendment.trim()||"Measure not supplied")+" · "+(string(x.result)||"Result unavailable"),source:"https://clerk.house.gov/Votes/"+date.slice(0,4)+n});
+     }
+   }
+   return {available:true,type,page,items,hasNext:!!string(record(b.pagination).next)};
+ }catch{return {available:false,type,page,items:[] as Material[],hasNext:false};}
+}
