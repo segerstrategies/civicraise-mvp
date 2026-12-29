@@ -10,7 +10,7 @@ type View='for-you'|'latest'|'committee'|'following';
 const tabs:{id:View;label:string}[]=[{id:'for-you',label:'For you'},{id:'latest',label:'Latest'},{id:'committee',label:'In committee'},{id:'following',label:'Following'}];
 const labels:Record<string,string>={hr:'H.R.',s:'S.',hjres:'H.J.Res.',sjres:'S.J.Res.',hconres:'H.Con.Res.',sconres:'S.Con.Res.',hres:'H.Res.',sres:'S.Res.'};
 function codeOf(id:string){const [,t,n]=id.split('/');return (labels[t]||t.toUpperCase())+' '+n;}
-function splitAction(value:string|null){const action=value||'';const match=action.match(/^(\d{4}-\d{2}-\d{2}):\s*(.*)$/s);return {action:match?match[2]:action,date:match?match[1]:''};}
+function splitAction(value:string|null){const action=value||'';const match=action.match(/^(\d{4}-\d{2}-\d{2}):\s*([\s\S]*)$/);return {action:match?match[2]:action,date:match?match[1]:''};}
 function formatDate(date:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return '';const d=new Date(date+'T12:00:00Z');return Number.isNaN(d.getTime())?'':d.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});}
 export default async function Dashboard({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const params=await searchParams;
