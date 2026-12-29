@@ -223,11 +223,14 @@ try {
 
   await step('guest', 'Security', 'Guest access enforcement', ['setup'], async () => {
     const guest = await newPage('Security', 390);
-    for (const path of ['/dashboard','/campaigns','/admin','/advocate/dashboard','/ratification','/profile']) {
+    for (const path of ['/dashboard','/campaigns','/admin','/advocate/dashboard','/ratification','/profile','/my-congress']) {
       const response = await guest.request.get(BASE + path, { maxRedirects: 0 });
       assert.equal(response.status(), 303, path);
       assert.equal(new URL(response.headers().location, BASE).pathname, '/auth');
     }
+    const preview=await guest.request.get(BASE+'/bill-preview/119/hr/22',{maxRedirects:0});
+    assert.equal(preview.status(),200,'Read-only public bill preview is available without registration');
+    const html=await preview.text();assert.match(html,/Public bill preview/);assert.doesNotMatch(html,/data-bill-swipe=|Share your perspective|Test pledge/);
     assert.equal((await guest.request.get(BASE+'/api/cron/demo-personas',{maxRedirects:0})).status(),401,'Cron endpoint denied without secret');
     await deny(guest, '/api/test-pledge', {}, 401);
     await deny(guest, '/api/admin/select-bid', {}, 401);
@@ -684,3 +687,4 @@ try {
   if (browser) await browser.close();
   writeReport();
 }
+
