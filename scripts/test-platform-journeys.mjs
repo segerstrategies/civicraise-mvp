@@ -223,7 +223,7 @@ try {
 
   await step('guest', 'Security', 'Guest access enforcement', ['setup'], async () => {
     const guest = await newPage('Security', 390);
-    for (const path of ['/dashboard','/campaigns','/admin','/advocate/dashboard','/ratification','/profile','/my-congress']) {
+    for (const path of ['/dashboard','/campaigns','/admin','/advocate/dashboard','/ratification','/profile','/my-congress','/tutorial','/demo']) {
       const response = await guest.request.get(BASE + path, { maxRedirects: 0 });
       assert.equal(response.status(), 303, path);
       assert.equal(new URL(response.headers().location, BASE).pathname, '/auth');
