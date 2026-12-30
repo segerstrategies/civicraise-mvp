@@ -358,6 +358,7 @@ try {
     await p.getByRole('heading',{name:title,exact:true}).waitFor();
     await p.getByRole('button',{name:'Save campaign',exact:true}).click();
     await p.getByRole('button',{name:'Saved campaign',exact:true}).waitFor();
+    assert.equal(await p.getByText(/monthly contribution|monthly giving|recurring billing/i).count(),0,'Campaign detail must offer one-time pledges only');
     await p.getByLabel('Suggested pledge').selectOption('custom');
     await p.getByLabel('Custom amount (USD)').fill('5000');
     await clickPost(p,p.getByRole('button',{name:'Test pledge $5,000.00',exact:true}),'/api/test-pledge');
