@@ -279,7 +279,6 @@ export default function Campaign() {
               <Link href="/auth" className="btn primary">Sign in</Link>
             </>
           )}
-          {acceptingPledges&&<details className="monthly-preview"><summary>Monthly contribution preview</summary><p>At {formatMoney(selectedAmount)} per month, twelve contributions would total {formatMoney(selectedAmount*12)}. Recurring billing is not available in this beta; no subscription or charge is created.</p></details>}
           {message && <p className="muted" role="status" aria-live="polite">{message}</p>}
         </div>
       </div>
