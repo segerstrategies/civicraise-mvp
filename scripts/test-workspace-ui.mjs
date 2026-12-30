@@ -26,8 +26,8 @@ async function signIn(account,route,width){
  await page.getByRole('button',{name:'Sign in to CivicRaise'}).click();await page.waitForURL(BASE+route);
  return {context,page};
 }
-async function touchSwipe(page,dx,dy,{cancel=false}={}){
- const target=page.getByTestId('bill-swipe-surface');
+async function touchSwipe(page,dx,dy,{cancel=false,targetId='bill-swipe-surface'}={}){
+ const target=page.getByTestId(targetId);
  await target.scrollIntoViewIfNeeded();
  const bounds=await target.boundingBox();assert(bounds);
  const viewport=page.viewportSize();assert(viewport);
@@ -65,6 +65,27 @@ try{
   const cleared=await service.from('legislation_stances').delete().eq('user_id',citizen.id).eq('bill_code',fixtureCode);assert.ifError(cleared.error);
   const {context,page}=await signIn(citizen,'/dashboard',width);
   const nav=await navCheck(page,['Feed','Campaigns','Watchlist','Messages']);
+  const practiceBefore=await service.from('legislation_stances').select('bill_code,stance').eq('user_id',citizen.id).order('bill_code');assert.ifError(practiceBefore.error);
+  await page.getByRole('link',{name:'Tutorial',exact:true}).click();
+  await page.getByRole('heading',{name:'Tutorial',exact:true}).waitFor();
+  await page.getByText('Voter guide', {exact:false}).waitFor();
+  assert.equal(await page.getByRole('button',{name:/Find opportunities and submit a bid/}).count(),0);
+  await page.getByLabel('Jump to lesson').selectOption('positions');
+  await page.getByRole('heading',{name:'Swipe or record a position',exact:true}).waitFor();
+  if(width<768){await touchSwipe(page,100,0,{targetId:'tutorial-swipe-surface'});await page.getByRole('button',{name:'Practice support',exact:true,pressed:true}).waitFor();}
+  await page.getByRole('button',{name:'Practice oppose',exact:true}).click();
+  await page.getByRole('button',{name:'Practice no opinion',exact:true}).click();
+  await page.getByText('Practice only: no opinion. No position saved.',{exact:true}).waitFor();
+  const practiceWrites=await service.from('legislation_stances').select('bill_code,stance').eq('user_id',citizen.id).order('bill_code');assert.ifError(practiceWrites.error);assert.deepEqual(practiceWrites.data,practiceBefore.data);
+  await viewportCheck(page);
+  await page.getByRole('button',{name:'Mark complete & continue',exact:true}).click();
+  await page.getByRole('heading',{name:'Understand a bill',exact:true}).waitFor();
+  await page.reload();
+  await page.getByRole('heading',{name:'Understand a bill',exact:true}).waitFor();
+  await page.getByText('1 of 11 lessons complete',{exact:true}).waitFor();
+  await page.screenshot({path:'qa-results/workspace-ui/tutorial-voter-'+width+'.png'});
+  await nav.getByRole('link',{name:'Feed',exact:true}).click();
+  await page.getByRole('heading',{name:'Your legislative feed',exact:true}).waitFor();
   await page.getByRole('link',{name:'My Congress',exact:true}).first().click();
   await page.getByRole('heading',{name:'My Congress',exact:true}).waitFor();
   await page.getByRole('heading',{name:'Your congressional district',exact:true}).waitFor();
@@ -176,6 +197,14 @@ try{
  const advocate=await fixture('advocate');
  const a=await signIn(advocate,'/dashboard',390);
  await navCheck(a.page,['Feed','Opportunities','Contracts','Messages']);
+ await a.page.getByRole('link',{name:'Tutorial',exact:true}).click();
+ await a.page.getByRole('heading',{name:'Set up your lobbyist workspace',exact:true}).waitFor();
+ assert.equal(await a.page.getByRole('button',{name:/Swipe or record a position|Compare your views with Congress|Make a one-time test pledge/}).count(),0);
+ await a.page.getByLabel('Jump to lesson').selectOption('opportunities');
+ await a.page.getByRole('heading',{name:'Find opportunities and submit a bid',exact:true}).waitFor();
+ await a.page.getByRole('link',{name:'Browse opportunities',exact:true}).waitFor();await viewportCheck(a.page);
+ await a.page.screenshot({path:'qa-results/workspace-ui/tutorial-lobbyist.png'});
+ await a.page.getByRole('link',{name:'Feed',exact:true}).click();
  await a.page.getByRole('heading',{name:'Your legislative feed',exact:true}).waitFor();
  await a.page.getByRole('textbox',{name:'Search legislation'}).fill(fixtureCode);
  await a.page.getByRole('button',{name:'Search',exact:true}).click();
@@ -199,6 +228,16 @@ try{
  const adminAdvocate=await service.from('advocate_profiles').insert({id:admin.id,firm_name:'QA Admin dual profile',verification_status:'pending'});assert.ifError(adminAdvocate.error);
  const b=await signIn(admin,'/admin',1280);
  const nav=await navCheck(b.page,['Feed','Campaigns','Watchlist','Messages']);
+ await b.page.getByRole('navigation',{name:'Administration sections'}).waitFor();
+ await b.page.getByRole('link',{name:'Tutorial',exact:true}).click();
+ await b.page.getByRole('heading',{name:'Open the operations console',exact:true}).waitFor();
+ await b.page.getByLabel('Jump to lesson').selectOption('sponsors');
+ await b.page.getByRole('heading',{name:'Manage bill boards and sponsors',exact:true}).waitFor();
+ assert.equal(await b.page.getByRole('button',{name:/Swipe or record a position|Find opportunities and submit a bid/}).count(),0);
+ await viewportCheck(b.page);
+ await b.page.screenshot({path:'qa-results/workspace-ui/tutorial-admin.png'});
+ assert.equal(await b.page.getByRole('link',{name:'Open bill boards & sponsors',exact:true}).getAttribute('href'),'/admin/discussions');
+ await b.page.goto(BASE+'/admin');
  await b.page.getByRole('navigation',{name:'Administration sections'}).waitFor();
  await nav.getByRole('button',{name:'More',exact:true}).click();
  await b.page.getByRole('link',{name:'Administration',exact:true}).waitFor();
