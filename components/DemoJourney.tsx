@@ -31,13 +31,13 @@ export default function DemoJourney() {
         <p><strong>Example:</strong> 100 people pledge a simulated $100 each toward a $10,000 goal. No real money changes hands.</p>
       </div>}
       {step === 2 && <div>
-        <h3>3. Invite an advocate</h3>
-        <p>Once funded, the campaign opens an RFP describing the work and budget. Advocates submit proposals, and an admin reviews bids and selects a verified advocate.</p>
-        <p><strong>Example:</strong> An advocate proposes a policy analysis and congressional outreach within the campaign budget.</p>
+        <h3>3. Invite a lobbyist</h3>
+        <p>Once funded, the campaign opens an RFP describing the work and budget. Lobbyists submit proposals, and an admin reviews bids and selects a verified lobbyist.</p>
+        <p><strong>Example:</strong> A lobbyist proposes a policy analysis and congressional outreach within the campaign budget.</p>
       </div>}
       {step === 3 && <div>
         <h3>4. Review completed work</h3>
-        <p>The advocate submits a policy analysis for the first milestone. Eligible backers review the work against the campaign objective.</p>
+        <p>The lobbyist submits a policy analysis for the first milestone. Eligible backers review the work against the campaign objective.</p>
         <p>For this example, what would you choose?</p>
         <div className="actions"><button type="button" className={review === 'approve' ? 'btn primary' : 'btn'} aria-pressed={review === 'approve'} onClick={() => setReview('approve')}>Approve</button><button type="button" className={review === 'challenge' ? 'btn primary' : 'btn'} aria-pressed={review === 'challenge'} onClick={() => setReview('challenge')}>Challenge</button></div>
         <p className="muted">A real ballot considers eligible backers together and uses pledge-weighted thresholds. This sample is not a real vote.</p>
@@ -46,7 +46,7 @@ export default function DemoJourney() {
         <h3>5. See what happens next</h3>
         <p>You chose to <strong>{review === 'approve' ? 'approve' : 'challenge'}</strong> the sample work. One choice alone does not determine the outcome of an actual ballot.</p>
         <p>If a milestone is ratified, the campaign can move to the next milestone; after the final milestone, it can move to simulated disbursement pending. Rejected work may require a cure.</p>
-        <div className="actions"><Link className="btn" href="/ratification?demo=ratification">Try the sample ballot</Link><Link className="btn" href="/legislation">Explore legislation</Link></div>
+        <div className="actions"><Link className="btn" href="/ratification?demo=ratification">Try the sample ballot</Link><Link className="btn" href="/dashboard">Explore legislation</Link></div>
       </div>}
     </div>
     <div className="actions" style={{ marginTop: 18 }}>
