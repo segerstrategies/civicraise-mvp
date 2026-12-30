@@ -62,7 +62,7 @@ function WorkspaceNavigation(){
    return()=>{document.removeEventListener('keydown',escape);document.removeEventListener('pointerdown',outside);};
  },[open]);
  const links=workspace==='lobbyist'?lobbyist:constituent;
- const moreActive=pathname==='/my-congress'||pathname==='/notifications'||pathname==='/dashboard/activity'||pathname==='/advocate/dashboard'||pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
+ const moreActive=pathname==='/tutorial'||pathname==='/demo'||pathname==='/my-congress'||pathname==='/notifications'||pathname==='/dashboard/activity'||pathname==='/advocate/dashboard'||pathname==='/profile'||pathname==='/feedback'||pathname==='/ratification'||pathname.startsWith('/auth/')||pathname.startsWith('/admin')||pathname==='/advocate'||(workspace==='lobbyist'&&(pathname.startsWith('/legislation')||pathname.startsWith('/campaigns')));
  return <div className="workspace-navigation" ref={root}>
    <nav className="workspace-primary" aria-label="Main navigation">
      {links.map(link=>{const Icon=link.icon;const selected=link.href==='/dashboard?view=following'?watching||pathname==='/legislation/watchlist':link.href==='/dashboard'?pathname==='/dashboard'&&(!watching||workspace==='lobbyist'):active(pathname,link);return <Link key={link.href} href={link.href} className={selected?'workspace-nav-link selected':'workspace-nav-link'} aria-current={selected?'page':undefined} onClick={()=>setOpen(false)}><Icon size={20} strokeWidth={1.8} aria-hidden="true"/><span>{link.label}</span></Link>;})}
@@ -86,7 +86,7 @@ function WorkspaceNavigation(){
        <div className="workspace-menu-heading">Account</div>
        <Link href="/profile">My profile</Link>
        <Link href="/feedback">Help & feedback</Link>
-       <Link href="/demo">Product guide</Link>
+       <Link href="/tutorial">Tutorial &amp; help</Link>
        <div className="workspace-account"><AuthControls/></div>
      </div>
    </div>
